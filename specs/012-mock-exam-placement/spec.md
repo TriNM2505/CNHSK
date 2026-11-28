@@ -9,7 +9,7 @@
 | Trường | Giá trị |
 |---|---|
 | **Version** | 1.2.0 |
-| **Status** | v1.2.0 — 2026-11-26: đề thi thử đúng format HSK 2.0 (§0.6, Q20–Q24) · v1.1.0 APPROVED — leader chốt 2026-11-26: bài xếp trình độ 5 đề cố định thay thuật toán thích ứng (§0.4, FR-017…FR-021 sửa, FR-028…FR-030 thêm, AT-16…AT-20 sửa, Q14–Q17) · v1.0.0 APPROVED — được code theo `tasks.md` |
+| **Status** | v1.2.1 — leader chốt 2026-11-29: bỏ `POST /api/admin/placement/drafts`, câu đầu vào chỉ nạp bằng CSV (FR-028, AT-30, AT-31) · v1.2.0 — 2026-11-26: đề thi thử đúng format HSK 2.0 (§0.6, Q20–Q24) · v1.1.0 APPROVED — leader chốt 2026-11-26: bài xếp trình độ 5 đề cố định thay thuật toán thích ứng (§0.4, FR-017…FR-021 sửa, FR-028…FR-030 thêm, AT-16…AT-20 sửa, Q14–Q17) · v1.0.0 APPROVED — được code theo `tasks.md` |
 | **Approved by** | Leader (RFC đợt cuối R1–R12 đã đồng thuận) |
 | **Locked on** | 2026-11-03 |
 | **Phụ thuộc** | Spec 001 (đăng nhập, lỗi, CSRF) · Spec 002 (luồng nhập §3, §4) · **Spec 003 §0 (engine luyện tập — 012 thêm giá trị, §0.2)** · **Spec 010** (`Question` entity, `KnowledgeTreeService` FR-024/FR-025, mẫu `QUESTION`) · Spec 011 (chỉ FR-014: đọc mastery) |
@@ -262,7 +262,7 @@ Biên tập viên nạp đề tự soạn qua SCR-068: file `EXAM` rồi file `E
 
 | Mã | Yêu cầu |
 |---|---|
-| **FR-028** | `CONTENT_EDITOR`: `GET /api/admin/placement/pool` → số câu `PLC{n}` đã duyệt/đang chờ theo cấp + các đề `PLACEMENT-*`; `POST /api/admin/placement/drafts {level 1–3, count 1–60}` → **202**, AI soạn câu rải đều nút có `can_do` + từ vựng của cấp, theo lượt từng miền (spec 024 v1.7, không tính trần ngày); bận → 409 `AI_GENERATION_BUSY`, tắt → 409 `AI_GENERATION_DISABLED`, cấp không có nút đủ dữ liệu → 422 |
+| **FR-028** | `CONTENT_EDITOR`: `GET /api/admin/placement/pool` → số câu `PLC{n}` đã duyệt/đang chờ theo cấp + các đề `PLACEMENT-*`. Câu đầu vào nạp bằng mẫu CSV `QUESTION` ở SCR-068 (mã `PLC1-`/`PLC2-`/`PLC3-`, để trống `origin`); AI không soạn câu đầu vào *(2026-11-29: bỏ `POST /api/admin/placement/drafts`)* |
 | **FR-029** | `POST /api/admin/placement/forms` SHALL dựng 5 đề `DRAFT` `PLACEMENT-01…05` (một phần READING "Kiểm tra trình độ" 30 câu = 10 câu mỗi cấp, xếp dễ → khó, 1 điểm/câu) chỉ từ câu `PLC` `APPROVED`, xen kẽ miền, không trùng câu giữa đề; đề đã xuất bản/lưu trữ giữ nguyên; cấp nào < 50 câu → **422** `PLACEMENT_BANK_INSUFFICIENT` `details[{level, available, needed}]`; audit `PLACEMENT_FORMS_BUILT`. CE xuất bản ở SCR-065/066 |
 | **FR-030** | Trang `/learn/placement` (Q19) SHALL có thẻ bắt đầu / tiếp tục / kết quả gần nhất + làm lại; SCR-020 không còn thẻ này. SCR-010 SHALL mời người học chưa từng có lượt xếp trình độ ("Chưa biết mình ở trình độ nào?" → `/learn/placement`), có "Để sau" nhớ trên trình duyệt; SCR-022 xếp trình độ ghi "Đã cập nhật trình độ của bạn: HSK n" + nút "Bắt đầu học HSK n"; SCR-021 placement: tiêu đề "Kiểm tra trình độ", nút "Nộp bài" |
 
@@ -528,8 +528,8 @@ Trạng thái mỗi màn: Loading (skeleton) · Empty (FR-024, FR-027) · Error 
 | AT-27 | FR-026 (FE) | Vitest: chế độ đề — lọc Sai/Bỏ trống, bỏ trống ghi chữ khác sai, "Lời giải đang được cập nhật", không có nút luyện cho câu không KID, không có huy hiệu đỗ/trượt, ẩn so sánh lần đầu; chế độ xếp trình độ — "Chưa đo", "Kết quả tạm" |
 | AT-28 | FR-027, FR-005 (FE) | Vitest: phản hồi ngay; ghi chú câu vừa sai; rỗng không có nút AI; SCR-068 có 13 lựa chọn đúng nhãn |
 | AT-29 | §13 | Test hợp đồng `/v3/api-docs` so `openapi-exam.yaml` (path + status) |
-| AT-30 | FR-028, FR-029 · v1.1 | Kế hoạch soạn 13 câu/6 nút 3 miền · T lô 5/5/3 xen kẽ miền; 50 câu · T mọi nút được gặp trước khi lặp (`PlacementDraftPlannerTest`); 3 cấp × ≥ 50 câu · T 5 đề × 30 câu, không trùng, mỗi phần 3–4 câu mỗi miền (`PlacementFormBuilderTest`); câu lưu có `code = PLC{n}-{runId}-{k}`; job 2 giờ/lần không đổi hành vi |
-| AT-31 | FR-028…FR-030 (FE) | Vitest: khối "Bài kiểm tra trình độ" ở SCR-065 (soạn câu gửi `count=60`, nút tạo đề tắt khi chưa đủ, xác nhận trong trang, báo AI bận); banner SCR-010 hiện khi chưa làm, ẩn khi đã làm/đang làm, "Để sau" nhớ; SCR-021 "Kiểm tra trình độ"/"Nộp bài" |
+| AT-30 | FR-028, FR-029 · v1.1 | 3 cấp × ≥ 50 câu · T 5 đề × 30 câu, không trùng, mỗi phần 3–4 câu mỗi miền (`PlacementFormBuilderTest`) |
+| AT-31 | FR-028…FR-030 (FE) | Vitest: khối "Bài kiểm tra trình độ" ở SCR-065 (hướng dẫn nạp câu bằng CSV, nút tạo đề tắt khi chưa đủ, xác nhận trong trang); banner SCR-010 hiện khi chưa làm, ẩn khi đã làm/đang làm, "Để sau" nhớ; SCR-021 "Kiểm tra trình độ"/"Nộp bài" |
 
 ---
 

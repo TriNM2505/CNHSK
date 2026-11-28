@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Builds the five placement forms from approved placement drafts (questions coded {@code PLC1-}, {@code PLC2-},
+ * Builds the five placement forms from approved placement questions (coded {@code PLC1-}, {@code PLC2-},
  * {@code PLC3-}). Each form is one mixed sheet of ten questions per level, balanced across knowledge domains, and
  * no question appears in two forms. Forms already published are left alone; draft forms are rebuilt.
  */
@@ -42,7 +42,7 @@ public class PlacementFormBuilder {
         this.random = random;
     }
 
-    /** Approved and still-reviewed placement drafts per level, and the placement forms that exist. */
+    /** Approved and still-reviewed placement questions per level, and the placement forms that exist. */
     @Transactional(readOnly = true)
     public Pool pool() {
         List<LevelCount> levels = new ArrayList<>();
