@@ -8,7 +8,7 @@ import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { AccountMenu } from '@/shared/layout/AccountMenu'
 import { BrandLink } from '@/shared/layout/AppShell'
 import { gameNavigationItem } from '@/shared/layout/navigation'
-import { publicMenusFor, type PublicMenu } from '@/shared/layout/publicNavigation'
+import { isStaffOnly, publicMenusFor, type PublicMenu } from '@/shared/layout/publicNavigation'
 import { cn } from '@/shared/lib/cn'
 import { Button, IconButton } from '@/shared/ui'
 
@@ -72,6 +72,8 @@ export function PublicHeader({ gameOrigin = import.meta.env.VITE_GAME_ORIGIN }: 
   const [open, setOpen] = useState<{ id: string; pinned: boolean }>()
   const [mobileOpen, setMobileOpen] = useState(false)
   const publicMenus = publicMenusFor(user)
+  // The game is a learner activity; staff who do not study see only their work.
+  const showGame = Boolean(gameOrigin) && !isStaffOnly(user)
   const menu = publicMenus.find(({ id }) => id === open?.id)
   const query = authQuery(location)
 
@@ -126,8 +128,19 @@ export function PublicHeader({ gameOrigin = import.meta.env.VITE_GAME_ORIGIN }: 
         <BrandLink logoClassName="lg:h-14" />
         <nav aria-label="Điều hướng công khai" className="hidden lg:block">
           <ul className="flex items-center xl:gap-1">
-            {publicMenus.map(({ icon: Icon, id, label, to }) => {
+            {publicMenus.map(({ columns, icon: Icon, id, label, to }) => {
               const expanded = open?.id === id
+              if (columns.length === 0) {
+                const current = location.pathname === to
+                return (
+                  <li key={id} onPointerEnter={(event) => { hover(event); setOpen(undefined) }}>
+                    <Link aria-current={current ? 'page' : undefined} className={cn(itemClass, current && 'text-brand-600')} to={to}>
+                      <Icon aria-hidden="true" className="hidden size-5 xl:block" />
+                      {label}
+                    </Link>
+                  </li>
+                )
+              }
               // The name opens the section's page; hovering or the arrow shows its menu.
               return (
                 <li className="flex items-center" key={id} onPointerEnter={(event) => hover(event, id)}>
@@ -151,7 +164,7 @@ export function PublicHeader({ gameOrigin = import.meta.env.VITE_GAME_ORIGIN }: 
                 </li>
               )
             })}
-            {gameOrigin ? (
+            {showGame ? (
               <li>
                 <a className={itemClass} href={gameOrigin} onPointerEnter={(event) => { hover(event); setOpen(undefined) }}>
                   <gameNavigationItem.icon aria-hidden="true" className="hidden size-5 xl:block" />
@@ -206,7 +219,12 @@ export function PublicHeader({ gameOrigin = import.meta.env.VITE_GAME_ORIGIN }: 
           className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-surface px-4 pb-6 shadow-overlay lg:hidden"
           id="public-mobile-menu"
         >
-          {publicMenus.map((item) => (
+          {publicMenus.map((item) => item.columns.length === 0 ? (
+            <Link className="flex min-h-14 items-center gap-3 border-b border-line text-body font-semibold text-ink no-underline" key={item.id} to={item.to}>
+              <item.icon aria-hidden="true" className="size-5 text-brand-600" />
+              {item.label}
+            </Link>
+          ) : (
             <details className="group border-b border-line" key={item.id}>
               <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 text-body font-semibold text-ink [&::-webkit-details-marker]:hidden">
                 <item.icon aria-hidden="true" className="size-5 text-brand-600" />
@@ -220,7 +238,7 @@ export function PublicHeader({ gameOrigin = import.meta.env.VITE_GAME_ORIGIN }: 
               </div>
             </details>
           ))}
-          {gameOrigin ? (
+          {showGame ? (
             <a className="flex min-h-14 items-center gap-3 text-body font-semibold text-ink no-underline" href={gameOrigin}>
               <gameNavigationItem.icon aria-hidden="true" className="size-5 text-brand-600" />
               Trò chơi

@@ -131,28 +131,59 @@ const staffColumns: readonly { role: RoleCode; title: string }[] = [
   { role: 'ADMIN', title: 'Quản trị' },
 ]
 
-/** One column per staff role the user holds; a page shared by two roles shows under the first. */
-function workMenu(roles: readonly RoleCode[]): PublicMenu | null {
+/** Each staff role the user holds with its pages; a page shared by two roles shows under the first. */
+function staffAreas(roles: readonly RoleCode[]) {
   const listed = new Set<string>()
-  const columns = staffColumns
+  return staffColumns
     .filter(({ role }) => roles.includes(role))
     .map(({ role, title }) => ({
+      role,
       title,
-      links: adminNavigation
-        .filter((item) => (item.roles ?? [item.role]).includes(role) && !listed.has(item.to))
-        .map((item) => {
-          listed.add(item.to)
-          return { label: item.label, to: item.to }
-        }),
+      items: adminNavigation.filter((item) => {
+        if (!(item.roles ?? [item.role]).includes(role) || listed.has(item.to)) return false
+        listed.add(item.to)
+        return true
+      }),
     }))
-    .filter(({ links }) => links.length > 0)
+    .filter(({ items }) => items.length > 0)
+}
 
+/** One column per staff role, all under the single "Công việc" menu next to the learner menus. */
+function workMenu(roles: readonly RoleCode[]): PublicMenu | null {
+  const columns = staffAreas(roles).map(({ title, items }) => ({
+    title,
+    links: items.map(({ label, to }) => ({ label, to })),
+  }))
   const first = columns[0]?.links[0]
   return first ? { id: 'work', icon: Briefcase, label: 'Công việc', to: first.to, columns } : null
 }
 
+/** Signed-in staff who do not study; they get only their work in the header, without learner menus or the game. */
+export function isStaffOnly(user: CurrentUser | null): boolean {
+  return Boolean(user && !user.roles.includes('LEARNER') && staffAreas(user.roles).length > 0)
+}
+
+/**
+ * Staff-only header: with one staff role every page is its own link; with several, one menu per role.
+ * A menu without columns is a plain link.
+ */
+function staffMenus(roles: readonly RoleCode[]): readonly PublicMenu[] {
+  const areas = staffAreas(roles)
+  if (areas.length === 1) {
+    return areas[0]!.items.map(({ icon, label, to }) => ({ id: to, icon, label, to, columns: [] }))
+  }
+  return areas.map(({ role, title, items }) => ({
+    id: role,
+    icon: Briefcase,
+    label: title,
+    to: items[0]!.to,
+    columns: [{ title, links: items.map(({ label, to }) => ({ label, to })) }],
+  }))
+}
+
 /** What the header offers: guests see what they can open, signed-in users also get their own pages. */
 export function publicMenusFor(user: CurrentUser | null): readonly PublicMenu[] {
+  if (user && isStaffOnly(user)) return staffMenus(user.roles)
   const isLearner = user?.roles.includes('LEARNER') ?? false
   const practiceMenu: PublicMenu = {
     id: 'practice',

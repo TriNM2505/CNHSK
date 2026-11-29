@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { CurrentUser } from '@/features/auth/types'
 import { AuthContext, type AuthContextValue } from '@/shared/auth/AuthContext'
 import { AdminLayout, LearnerLayout, PublicLayout, RoleLayout } from '@/shared/layout'
+import { PublicHeader } from '@/shared/layout/PublicHeader'
 
 const learner: CurrentUser = {
   id: 1,
@@ -183,9 +184,34 @@ describe('PublicLayout', () => {
     expect(screen.queryByRole('button', { name: 'Công việc' })).not.toBeInTheDocument()
   })
 
+  it('gives a moderator who does not study only the moderation pages, as plain links, and no game', () => {
+    renderLayout(<PublicHeader gameOrigin="http://localhost:5174" />, {
+      user: { ...learner, roles: ['MODERATOR'] },
+    })
+    const navigation = screen.getByRole('navigation', { name: 'Điều hướng công khai' })
+    expect(within(navigation).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Bài chờ duyệt',
+      'Đăng bài cộng đồng',
+      'Báo cáo vi phạm',
+      'Cộng đồng',
+    ])
+    expect(within(navigation).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('gives staff with several roles and no learner role one menu per role', async () => {
+    renderLayout(<PublicHeader gameOrigin="http://localhost:5174" />, {
+      user: { ...learner, roles: ['TEACHER', 'ADMIN'] },
+    })
+    const navigation = screen.getByRole('navigation', { name: 'Điều hướng công khai' })
+    expect(within(navigation).queryByRole('button', { name: 'Luyện tập' })).not.toBeInTheDocument()
+    expect(within(navigation).queryByText('Trò chơi')).not.toBeInTheDocument()
+    await userEvent.click(within(navigation).getByRole('button', { name: 'Quản trị' }))
+    expect(within(document.getElementById('public-menu')!).getByRole('link', { name: 'Người dùng' })).toHaveAttribute('href', '/admin/users')
+  })
+
   it('lists each staff role’s pages under Công việc, once each', async () => {
     renderLayout(<PublicLayout>Nội dung công khai</PublicLayout>, {
-      user: { ...learner, roles: ['TEACHER', 'CONTENT_EDITOR', 'ADMIN'] },
+      user: { ...learner, roles: ['LEARNER', 'TEACHER', 'CONTENT_EDITOR', 'ADMIN'] },
     })
 
     await userEvent.click(screen.getByRole('button', { name: 'Công việc' }))
@@ -795,7 +821,7 @@ describe('AccountMenu area switching', () => {
         user: { ...learner, roles: [...roles] },
       })
       await userEvent.click(document.querySelector('summary')!)
-      expect(screen.getByRole('link', { name: 'Chấm bài viết' })).toHaveAttribute(
+      expect(within(document.querySelector('summary')!.closest('details')!).getByRole('link', { name: 'Chấm bài viết' })).toHaveAttribute(
         'href',
         '/teacher/grading',
       )
