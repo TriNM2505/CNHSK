@@ -317,14 +317,6 @@ export const adminNavigation: readonly NavigationItem[] = [
     to: '/admin/card-batches',
   },
   {
-    activePrefixes: ['/admin/plans'],
-    icon: Layers,
-    label: 'Gói dịch vụ',
-    mobileLabel: 'Gói',
-    role: 'ADMIN',
-    to: '/admin/plans',
-  },
-  {
     activePrefixes: ['/admin/ledger'],
     icon: ReceiptText,
     label: 'Sổ cái điểm',

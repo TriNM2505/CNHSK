@@ -381,13 +381,6 @@ export const appRouteDefinitions = [
     access: ['ADMIN'],
     kind: 'screen',
     layout: 'admin',
-    path: '/admin/plans',
-    scr: 'SCR-074',
-  },
-  {
-    access: ['ADMIN'],
-    kind: 'screen',
-    layout: 'admin',
     path: '/admin/ledger',
     scr: 'SCR-075',
   },

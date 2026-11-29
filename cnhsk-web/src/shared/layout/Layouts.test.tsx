@@ -17,7 +17,6 @@ const learner: CurrentUser = {
 
 const financialLinks = [
   { label: 'Lô mã thẻ', mobileLabel: 'Lô thẻ', to: '/admin/card-batches' },
-  { label: 'Gói dịch vụ', mobileLabel: 'Gói', to: '/admin/plans' },
   { label: 'Sổ cái điểm', mobileLabel: 'Sổ cái', to: '/admin/ledger' },
 ] as const
 const financialLabels = financialLinks.map(({ label }) => label)
@@ -599,7 +598,7 @@ describe('AdminLayout', () => {
     })
     for (const name of ['Quản trị', 'Quản trị trên thiết bị di động']) {
       const navigation = screen.getByRole('navigation', { name })
-      expect(within(navigation).getAllByRole('link')).toHaveLength(17)
+      expect(within(navigation).getAllByRole('link')).toHaveLength(16)
       // Content editors take the second AI review step, so CONTENT_EDITOR gets AI review too.
       for (const label of [
         'Duyệt câu hỏi AI',

@@ -15,18 +15,15 @@ import { AdminLayout } from '@/shared/layout'
 
 import { getMyWallet, listMyTransactions, redeemCard } from './api/wallet'
 import { createCardBatch, listCardBatches, voidCardBatch } from './api/cardBatches'
-import { listPlans, updatePlan } from './api/plans'
 import { exportLedger, listLedger, reconcileLedger } from './api/ledger'
 import {
   creditsWallet,
   creditsTransactionPage,
   creditsRedeemResult,
   creditsBatchPage,
-  creditsPlans,
   creditsLedgerPage,
 } from './test-fixtures'
 
-vi.mock('./api/plans', () => ({ listPlans: vi.fn(), updatePlan: vi.fn() }))
 vi.mock('./api/ledger', () => ({
   listLedger: vi.fn(),
   exportLedger: vi.fn(),
@@ -51,13 +48,11 @@ const routes = [
   { path: '/account/credits', scr: 'SCR-030', role: 'LEARNER', layout: 'learner' },
   { path: '/account/credits/history', scr: 'SCR-031', role: 'LEARNER', layout: 'learner' },
   { path: '/admin/card-batches', scr: 'SCR-073', role: 'ADMIN', layout: 'admin' },
-  { path: '/admin/plans', scr: 'SCR-074', role: 'ADMIN', layout: 'admin' },
   { path: '/admin/ledger', scr: 'SCR-075', role: 'ADMIN', layout: 'admin' },
 ] as const
 
 const financialLinks = [
   { label: 'Lô mã thẻ', path: '/admin/card-batches' },
-  { label: 'Gói dịch vụ', path: '/admin/plans' },
   { label: 'Sổ cái điểm', path: '/admin/ledger' },
 ] as const
 const roles: RoleCode[] = [
@@ -74,7 +69,6 @@ function screenHeading(scr: string) {
   if (scr === 'SCR-030') return 'Gói dịch vụ và điểm'
   if (scr === 'SCR-031') return 'Lịch sử giao dịch'
   if (scr === 'SCR-073') return 'Lô mã thẻ'
-  if (scr === 'SCR-074') return 'Quản lý gói dịch vụ'
   if (scr === 'SCR-075') return 'Sổ cái điểm'
   return `Màn ${scr} đang dựng`
 }
@@ -114,8 +108,6 @@ function renderAdminLayout(userRoles: RoleCode[]) {
 }
 
 beforeEach(() => {
-  vi.mocked(listPlans).mockReset().mockResolvedValue(structuredClone(creditsPlans))
-  vi.mocked(updatePlan).mockReset()
   vi.mocked(listLedger).mockReset().mockResolvedValue(structuredClone(creditsLedgerPage))
   vi.mocked(exportLedger).mockReset()
   vi.mocked(reconcileLedger).mockReset()
@@ -294,36 +286,10 @@ describe('credits offline catalogs (§12)', () => {
     expect(data.getByRole('button', { name: 'Khoá lô B20261102-DEMO02' })).toBeEnabled()
     expect(screen.queryByRole('list', { name: 'Mã vừa phát hành' })).not.toBeInTheDocument()
   })
-  it('registers the five preview catalogs without duplicate screen or preview IDs', () => {
+  it('registers the four preview catalogs without duplicate screen or preview IDs', () => {
     const previews = previewRegistry.filter(({ id }) => id.startsWith('credits-'))
     expect(previews.map(({ scr }) => scr)).toEqual(routes.map(({ scr }) => scr))
     expect(new Set(previews.map(({ id }) => id)).size).toBe(previews.length)
-  })
-
-  it('renders the SCR-074 View offline and saves a copy through inline confirmation', async () => {
-    const router = renderRoute('/__preview/frame/credits-plan-samples/ready')
-    expect(await screen.findByRole('heading', { name: 'Quản lý gói dịch vụ' })).toBeVisible()
-    for (const code of ['FREE', 'PREMIUM', 'PREMIUM_PLUS'])
-      expect(screen.getByRole('heading', { name: code })).toBeVisible()
-    const form = within(screen.getByRole('form', { name: 'Cấu hình FREE' }))
-    fireEvent.change(form.getByRole('textbox', { name: 'Tên gói' }), {
-      target: { value: 'Gói thử mới' },
-    })
-    await userEvent.click(form.getByRole('button', { name: 'Lưu FREE' }))
-    await userEvent.click(form.getByRole('button', { name: 'Xác nhận lưu' }))
-    expect(screen.getByText('Đã lưu gói FREE: Gói thử mới.')).toBeVisible()
-    router.dispose()
-    cleanup()
-    renderRoute('/__preview/frame/credits-plan-samples/ready')
-    expect(await screen.findByRole('form', { name: 'Cấu hình FREE' })).toBeVisible()
-    expect(
-      within(screen.getByRole('form', { name: 'Cấu hình FREE' })).getByRole('textbox', {
-        name: 'Tên gói',
-      }),
-    ).toHaveValue(creditsPlans[0]!.name)
-    expect(getCurrentUserMock).not.toHaveBeenCalled()
-    expect(listPlans).not.toHaveBeenCalled()
-    expect(updatePlan).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -372,8 +338,6 @@ describe('credits offline catalogs (§12)', () => {
       expect(listCardBatches).not.toHaveBeenCalled()
       expect(createCardBatch).not.toHaveBeenCalled()
       expect(voidCardBatch).not.toHaveBeenCalled()
-      expect(listPlans).not.toHaveBeenCalled()
-      expect(updatePlan).not.toHaveBeenCalled()
       expect(listLedger).not.toHaveBeenCalled()
       expect(exportLedger).not.toHaveBeenCalled()
       expect(reconcileLedger).not.toHaveBeenCalled()

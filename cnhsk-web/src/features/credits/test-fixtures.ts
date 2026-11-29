@@ -1,7 +1,6 @@
 import type {
   BatchPage,
   LedgerPage,
-  PlanView,
   Reconciliation,
   CreatedBatch,
   PaidFeature,
@@ -162,32 +161,6 @@ export const creditsRedeemResult: RedeemResult = {
   balance: 221,
   plan: creditsWallet.plan,
 }
-
-export const creditsPlans: PlanView[] = [
-  {
-    code: 'FREE',
-    exists: true,
-    name: 'Miễn phí',
-    description: 'Gói miễn phí mẫu',
-    durationDays: null,
-    price: '0.00',
-    benefits: {},
-    isActive: true,
-    activeUsers: 42,
-  },
-  {
-    code: 'PREMIUM',
-    exists: true,
-    name: 'PREMIUM mẫu',
-    description: 'Cấu hình mẫu',
-    durationDays: 30,
-    price: '199000.00',
-    benefits: { AI_GENERATE: 100, TRANSLATE: 50, GRADING: 10 },
-    isActive: true,
-    activeUsers: 7,
-  },
-  { code: 'PREMIUM_PLUS', exists: false, name: null, activeUsers: 0 },
-]
 
 export const creditsLedgerRows = creditsTransactions.map((row) => ({
   ...row,

@@ -2,10 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/shared/api'
 
-import type { CreatedBatch, PlanView, RedeemResult, Wallet } from '../types'
+import type { CreatedBatch, RedeemResult, Wallet } from '../types'
 import * as batches from './cardBatches'
 import * as ledger from './ledger'
-import * as plans from './plans'
 import * as wallet from './wallet'
 
 const origin = 'http://api.test'
@@ -25,14 +24,6 @@ const walletResponse: Wallet = {
 }
 const redeemed: RedeemResult = { cardType: 'CREDIT', amount: 7, balance: 7, plan }
 const created: CreatedBatch = { batchId, codes: [fakeCode] }
-const updatedPlan: PlanView = {
-  code: 'PREMIUM',
-  exists: true,
-  name: 'Gói mẫu',
-  price: '1234567890.12',
-  benefits: { TRANSLATE: 20 },
-  activeUsers: 0,
-}
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -78,7 +69,6 @@ describe('credits API with the real shared client (FR-001 transport, §13)', () 
           createdAt: '2026-11-03T00:00:00Z',
         }),
       )
-      .mockResolvedValueOnce(json([updatedPlan]))
       .mockResolvedValueOnce(
         json({ ...transactionPage, totals: { count: 0, credited: 0, debited: 0 } }),
       )
@@ -91,7 +81,6 @@ describe('credits API with the real shared client (FR-001 transport, §13)', () 
     await wallet.listMyTransactions(undefined, signal)
     await batches.listCardBatches(undefined, signal)
     await batches.getCardBatch(batchId, signal)
-    await expect(plans.listPlans(signal)).resolves.toEqual([updatedPlan])
     await ledger.listLedger({ from: '2026-11-01', to: '2026-11-03' }, signal)
     await ledger.reconcileLedger(signal)
 
@@ -100,7 +89,6 @@ describe('credits API with the real shared client (FR-001 transport, §13)', () 
       `${origin}/api/me/credit-transactions?page=0&size=20`,
       `${origin}/api/admin/card-batches?page=0&size=20`,
       `${origin}/api/admin/card-batches/${batchId}`,
-      `${origin}/api/admin/plans`,
       `${origin}/api/admin/credit-transactions?from=2026-11-01&to=2026-11-03&page=0&size=20`,
       `${origin}/api/admin/credit-transactions/reconciliation`,
     ])
@@ -180,35 +168,6 @@ describe('credits API with the real shared client (FR-001 transport, §13)', () 
       method: 'PATCH',
       invoke: () => batches.voidCardBatch(batchId),
       response: { batchId, voided: 1 },
-      status: 200,
-    },
-    {
-      path: '/api/admin/plans/PREMIUM',
-      method: 'PUT',
-      body: {
-        name: 'Gói mẫu',
-        price: '1234567890.12',
-        durationDays: 30,
-        benefits: { TRANSLATE: 20 },
-        isActive: true,
-      },
-      invoke: () =>
-        plans.updatePlan('PREMIUM', {
-          name: 'Gói mẫu',
-          price: '1234567890.12',
-          durationDays: 30,
-          benefits: { TRANSLATE: 20 },
-          isActive: true,
-        }),
-      response: updatedPlan,
-      status: 200,
-    },
-    {
-      path: '/api/admin/plans/FREE',
-      method: 'PUT',
-      body: { name: 'Miễn phí', description: null },
-      invoke: () => plans.updatePlan('FREE', { name: 'Miễn phí', description: null }),
-      response: { code: 'FREE', exists: true, activeUsers: 0 },
       status: 200,
     },
   ]
@@ -296,16 +255,6 @@ describe('credits API with the real shared client (FR-001 transport, §13)', () 
     { status: 401, errorCode: 'UNAUTHENTICATED', invoke: () => wallet.getMyWallet() },
     { status: 403, errorCode: 'FORBIDDEN', invoke: () => batches.listCardBatches() },
     { status: 404, errorCode: 'CARD_BATCH_NOT_FOUND', invoke: () => batches.getCardBatch(batchId) },
-    {
-      status: 409,
-      errorCode: 'PLAN_IN_USE',
-      invoke: () => plans.updatePlan('PREMIUM', { name: 'Gói mẫu', benefits: { TRANSLATE: 1 } }),
-    },
-    {
-      status: 422,
-      errorCode: 'PLAN_NOT_AVAILABLE',
-      invoke: () => plans.updatePlan('PREMIUM_PLUS', { name: 'Gói mẫu' }),
-    },
     {
       status: 422,
       errorCode: 'VALIDATION_FAILED',

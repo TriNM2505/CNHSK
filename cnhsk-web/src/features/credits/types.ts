@@ -117,27 +117,6 @@ export type VoidResult = {
 
 export type Benefits = Partial<Record<PaidFeature, number>>
 
-export type PlanView = {
-  code: PlanCode
-  exists: boolean
-  name?: string | null
-  description?: string | null
-  durationDays?: number | null
-  price?: string | null
-  benefits?: Benefits
-  isActive?: boolean | null
-  activeUsers: number
-}
-
-export type PlanUpdateRequest = {
-  name: string
-  description?: string | null
-  durationDays?: number | null
-  price?: string | null
-  benefits?: Benefits
-  isActive?: boolean | null
-}
-
 export type LedgerFilter = {
   from: string
   to: string

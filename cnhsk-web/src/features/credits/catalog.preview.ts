@@ -11,7 +11,6 @@ import type { PreviewEntry, PreviewState } from '@/app/preview/types'
 import { PlanCreditsView } from './components/PlanCreditsView'
 import { TransactionHistoryView } from './components/TransactionHistoryView'
 import { CardBatchView } from './components/CardBatchView'
-import { PlanManagementView } from './components/PlanManagementView'
 import { CreditLedgerView } from './components/CreditLedgerView'
 
 import type {
@@ -21,9 +20,6 @@ import type {
   LedgerPage,
   LedgerFilter,
   PaidFeature,
-  PlanView,
-  PlanCode,
-  PlanUpdateRequest,
   Reconciliation,
   RedeemRequest,
   RedeemResult,
@@ -237,41 +233,6 @@ export const creditsBatchPage: BatchPage = {
   ],
 }
 
-export const creditsPlans: PlanView[] = [
-  {
-    code: 'FREE',
-    exists: true,
-    name: 'Miễn phí',
-    description: 'Gói miễn phí mẫu',
-    durationDays: null,
-    price: '0.00',
-    benefits: {},
-    isActive: true,
-    activeUsers: 42,
-  },
-  {
-    code: 'PREMIUM',
-    exists: true,
-    name: 'PREMIUM mẫu',
-    description: 'Giá và hạn mức minh họa do quản trị nhập',
-    durationDays: 30,
-    price: '199000.00',
-    benefits: { AI_GENERATE: 100, TRANSLATE: 50, GRADING: 10 },
-    isActive: true,
-    activeUsers: 7,
-  },
-  {
-    code: 'PREMIUM_PLUS',
-    exists: false,
-    name: null,
-    description: null,
-    durationDays: null,
-    price: null,
-    isActive: null,
-    activeUsers: 0,
-  },
-]
-
 export const creditsLedgerRows = creditsTransactions.map((transaction) => ({
   ...transaction,
   id: 7000 + transaction.seq,
@@ -439,48 +400,6 @@ function CardBatchPreview({ state }: { state: PreviewState }) {
   })
 }
 
-function PlanManagementPreview({ state }: { state: PreviewState }) {
-  const [plans, setPlans] = useState(() => structuredClone(creditsPlans))
-  const [saved, setSaved] = useState<PlanView>()
-  const [failure, setFailure] = useState<{ code: PlanCode; error: ApiError }>()
-  const save = async (code: PlanCode, body: PlanUpdateRequest) => {
-    setFailure(undefined)
-    setSaved(undefined)
-    const plan = plans.find((item) => item.code === code)
-    if (!plan || code === 'PREMIUM_PLUS') return
-    const features: PaidFeature[] = ['AI_GENERATE', 'TRANSLATE', 'ASSISTANT', 'GRADING']
-    if (
-      code === 'PREMIUM' &&
-      plan.activeUsers > 0 &&
-      features.some(
-        (feature) => (body.benefits?.[feature] ?? 0) !== (plan.benefits?.[feature] ?? 0),
-      )
-    ) {
-      setFailure({
-        code,
-        error: new ApiError({
-          status: 409,
-          errorCode: 'PLAN_IN_USE',
-          message: 'Không thể đổi hạn mức khi có người đang dùng gói.',
-        }),
-      })
-      return
-    }
-    const result = { ...plan, ...body, exists: true }
-    setPlans((current) => current.map((item) => (item.code === code ? result : item)))
-    setSaved(result)
-  }
-  return createElement(PlanManagementView, {
-    state,
-    data: state === 'ready' ? plans : undefined,
-    error: state === 'error' ? sampleLoadError : undefined,
-    saved,
-    failure,
-    onSave: save,
-    onRetry: () => undefined,
-  })
-}
-
 function CreditLedgerPreview({ state }: { state: PreviewState }) {
   const [filter, setFilter] = useState<LedgerFilter>()
   const [page, setPage] = useState(0)
@@ -580,15 +499,6 @@ export const previews = [
     title: 'Lô mã thẻ — Dữ liệu mẫu',
     states: previewStates,
     render: (state) => inAdminLayout(createElement(CardBatchPreview, { key: state, state })),
-  },
-  {
-    fullFrame: true,
-    group: 'screen',
-    id: 'credits-plan-samples',
-    scr: 'SCR-074',
-    title: 'Gói dịch vụ — Dữ liệu mẫu',
-    states: previewStates,
-    render: (state) => inAdminLayout(createElement(PlanManagementPreview, { key: state, state })),
   },
   {
     fullFrame: true,
