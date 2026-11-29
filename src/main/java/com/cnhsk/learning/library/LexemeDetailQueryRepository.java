@@ -20,7 +20,8 @@ public class LexemeDetailQueryRepository {
     public Optional<DetailRow> find(long id) {
         List<?> rows = entityManager.createNativeQuery("""
                 SELECT id, kind, text, pinyin, sino_viet, meaning_vi, hsk_level, audio_url, radical, stroke_count,
-                       cast(extra -> 'examples' AS text) AS examples, extra ->> 'structure' AS structure
+                       cast(extra -> 'examples' AS text) AS examples, extra ->> 'structure' AS structure,
+                       extra ->> 'image_url' AS image_url
                 FROM learning.lexemes WHERE id = :id
                 """, Tuple.class).setParameter("id", id).getResultList();
         return rows.stream().findFirst().map(value -> {
@@ -29,7 +30,7 @@ public class LexemeDetailQueryRepository {
                     row.get("text", String.class), row.get("pinyin", String.class), row.get("sino_viet", String.class),
                     row.get("meaning_vi", String.class), integer(row.get("hsk_level")), row.get("audio_url", String.class),
                     row.get("radical", String.class), integer(row.get("stroke_count")), row.get("examples", String.class),
-                    row.get("structure", String.class));
+                    row.get("structure", String.class), row.get("image_url", String.class));
         });
     }
 
@@ -70,7 +71,7 @@ public class LexemeDetailQueryRepository {
 
     public record DetailRow(long id, String kind, String text, String pinyin, String sinoViet, String meaningVi,
                             Integer hskLevel, String audioUrl, String radical, Integer strokeCount,
-                            String examples, String structure) {
+                            String examples, String structure, String imageUrl) {
     }
 
     public record ReferenceRow(String bucket, LexemeDetailService.LexemeRef lexeme) {

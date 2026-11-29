@@ -19,6 +19,7 @@ import {
   SUPPORTED_HSK_LEVELS,
   type HskLevel,
   type PageStateValue,
+  WordPicture,
 } from '@/shared/ui'
 
 import type { CharacterSummary } from '../types'
@@ -175,6 +176,7 @@ export function CharacterListView({
                     {character.strokeCount ? `${character.strokeCount} nét` : 'Chưa có dữ liệu nét'}
                   </span>
                 </span>
+                <WordPicture className="size-14 shrink-0" src={character.imageUrl} />
                 <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-brand-600" />
               </Link>
             </li>

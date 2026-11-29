@@ -23,6 +23,7 @@ export interface CharacterSummary {
   hasAudio: boolean
   hskLevel: HskLevel | null
   id: number
+  imageUrl?: string | null
   meaning: string
   pinyin: string | null
   strokeCount: number | null

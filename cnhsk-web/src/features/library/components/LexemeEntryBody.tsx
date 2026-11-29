@@ -2,7 +2,7 @@ import { ArrowRight, BookmarkPlus, BookOpenText, Quote, Sparkles, Volume2 } from
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
-import { Button, Card, HanziText, LevelBadge, type HskLevel } from '@/shared/ui'
+import { Button, Card, HanziText, LevelBadge, WordPicture, type HskLevel } from '@/shared/ui'
 
 import type { LexemeDetail, LexemeRef } from '../types'
 import { LexemeStrokeAnimation } from './LexemeStrokeAnimation'
@@ -139,6 +139,7 @@ export function LexemeEntryBody({ entry, related, saveActions }: LexemeEntryBody
             </div>
             {entry.pinyin ? <p className="text-h3 text-brand-700">{entry.pinyin}</p> : null}
             <p className="whitespace-pre-wrap break-words text-body text-ink">{entry.meaningVi}</p>
+            <WordPicture alt={`Ảnh minh hoạ ${entry.text}`} className="max-h-60 max-w-full" src={entry.imageUrl} />
             {facts.length ? (
               <dl className="grid grid-cols-2 gap-4 text-body-sm sm:grid-cols-4">
                 {facts.map((fact) => (

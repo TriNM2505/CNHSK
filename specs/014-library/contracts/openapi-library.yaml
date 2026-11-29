@@ -67,6 +67,7 @@ components:
         meaningVi: { type: string }
         hskLevel: { type: [integer, 'null'] }
         approximate: { type: boolean, description: 'true khi là gợi ý số nét ± 1' }
+        imageUrl: { type: [string, 'null'], description: Ảnh minh hoạ của từ }
     GuestTrial:
       type: object
       required: [limit, remaining]
@@ -118,6 +119,7 @@ components:
               cn: { type: string }
               pinyin: { type: [string, 'null'] }
               vi: { type: string }
+        imageUrl: { type: [string, 'null'], description: Ảnh minh hoạ của từ }
         components: { type: array, items: { $ref: '#/components/schemas/LexemeRef' } }
         containedIn: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/LexemeRef' } }
         related: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/LexemeRef' } }

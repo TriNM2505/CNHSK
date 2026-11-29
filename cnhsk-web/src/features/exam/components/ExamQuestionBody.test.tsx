@@ -50,6 +50,22 @@ describe('HSK paper question body', () => {
     expect(onPlayed).toHaveBeenCalledOnce()
   })
 
+  it('shows the photo instead of the emoji it replaces and keeps the words', () => {
+    renderBody({
+      no: 4,
+      text: '🍎 苹果',
+      imageUrl: 'https://img.example/apple.png',
+      options: [
+        { key: 'A', text: '🍎', imageUrl: 'https://img.example/a.png' },
+        { key: 'B', text: '🍚', imageUrl: 'https://img.example/b.png' },
+      ],
+    })
+    expect(screen.getByRole('img', { name: 'Hình của câu 4' })).toBeVisible()
+    expect(screen.getByText('苹果')).toBeVisible()
+    expect(screen.queryByText('🍎')).not.toBeInTheDocument()
+    expect(screen.queryByText('🍚')).not.toBeInTheDocument()
+  })
+
   it('stops playing once the plays are used up', () => {
     renderBody(
       { no: 1, text: '', options: [], listening: { speakText: '你好', audioUrl: null, maxPlays: 2 } },

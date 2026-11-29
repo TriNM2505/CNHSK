@@ -24,12 +24,15 @@ public class ExamAttemptService {
     private final ExamQueryService exams;
     private final PracticeService practice;
     private final NamedParameterJdbcTemplate jdbc;
+    private final MockWordPictures pictures;
     private final QuestionItemFactory factory = QuestionItemFactory.fullFormat();
 
-    public ExamAttemptService(ExamQueryService exams, PracticeService practice, NamedParameterJdbcTemplate jdbc) {
+    public ExamAttemptService(ExamQueryService exams, PracticeService practice, NamedParameterJdbcTemplate jdbc,
+            MockWordPictures pictures) {
         this.exams = exams;
         this.practice = practice;
         this.jdbc = jdbc;
+        this.pictures = pictures;
     }
 
     @Transactional
@@ -48,10 +51,12 @@ public class ExamAttemptService {
         List<ServedItem> items = new ArrayList<>();
         Map<Integer, Integer> sectionOf = new LinkedHashMap<>();
         Map<Integer, Integer> points = new LinkedHashMap<>();
-        for (ExamQuestion question : exams.questions(List.of(examId)).getOrDefault(examId, List.of())) {
+        List<ExamQuestion> questions = exams.questions(List.of(examId)).getOrDefault(examId, List.of());
+        Map<MockWordPictures.Word, String> photos = pictures.photos(questions.stream().map(ExamQuestion::question).toList());
+        for (ExamQuestion question : questions) {
             int no = items.size() + 1;
             factory.create(question.question(), no).ifPresent(item -> {
-                items.add(item);
+                items.add(MockWordPictures.apply(question.question(), item, photos));
                 sectionOf.put(no, question.section());
                 points.put(no, question.points());
             });

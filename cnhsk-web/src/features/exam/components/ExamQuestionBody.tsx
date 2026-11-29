@@ -4,24 +4,10 @@ import { useEffect, useState } from 'react'
 import { speakChinese } from '@/shared/lib/speech'
 import { Button } from '@/shared/ui'
 
+import { isEmojiOnly, pictureLines } from '../pictureText'
+
 export type AttemptOption = { key: string; text: string; imageUrl?: string | null }
 
-/** A text made only of emoji stands for a picture, so it is drawn large. */
-const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200D|\uFE0F|\u20E3|\s)+$/u
-/** The emoji picture that opens a line such as "🐱 猫", drawn large above the rest of the line. */
-const LEADING_PICTURE = /^((?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200D|\uFE0F|\u20E3)+)(?:\s+|$)/u
-function pictureLines(text: string) {
-  return text.split('\n').flatMap((line) => {
-    const match = LEADING_PICTURE.exec(line)
-    const picture = match?.[1]
-    if (!match || !picture || !/\p{Extended_Pictographic}/u.test(picture)) return [{ picture: false, text: line }]
-    const rest = line.slice(match[0].length)
-    return rest ? [{ picture: true, text: picture }, { picture: false, text: rest }] : [{ picture: true, text: picture }]
-  })
-}
-function isEmojiOnly(text: string) {
-  return EMOJI_ONLY.test(text) && /\p{Extended_Pictographic}/u.test(text)
-}
 /** How a question is answered: pick one option, put the fragments in order, or type the missing characters. */
 export type AttemptKind = 'choice' | 'order' | 'fill'
 export type AttemptListening = { speakText: string | null; audioUrl: string | null; maxPlays: number }
@@ -218,17 +204,21 @@ function FillInput({ question, answer, disabled, onAnswer }: Omit<Props, 'plays'
 export function ExamQuestionBody(props: Props) {
   const { question } = props
   const kind = question.kind ?? 'choice'
+  // A photo replaces the emoji picture written in the text.
+  const lines = question.text
+    ? pictureLines(question.text).filter((line) => !(line.picture && question.imageUrl))
+    : []
   return (
     <>
       {question.listening ? (
         <ListenButton listening={question.listening} plays={props.plays} onPlayed={props.onPlayed} />
       ) : null}
-      {question.text ? (
+      {lines.length ? (
         <p
           className="rounded-md border border-brand-100 bg-brand-50 px-5 py-4 font-hanzi text-h3 text-ink [overflow-wrap:anywhere]"
           lang="zh-CN"
         >
-          {pictureLines(question.text).map((line, index) =>
+          {lines.map((line, index) =>
             line.picture ? (
               <span key={index} role="img" aria-label="Hình minh hoạ" className="block text-center text-7xl leading-tight">
                 {line.text}

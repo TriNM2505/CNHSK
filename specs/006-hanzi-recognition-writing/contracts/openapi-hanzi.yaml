@@ -34,6 +34,7 @@ components:
         hskLevel: { type: [integer, 'null'] }
         strokeCount: { type: [integer, 'null'] }
         hasAudio: { type: boolean }
+        imageUrl: { type: [string, 'null'], description: Ảnh minh hoạ của chữ, chỉ có ở danh sách }
     CharacterPage:
       type: object
       required: [items, page, size, totalElements]

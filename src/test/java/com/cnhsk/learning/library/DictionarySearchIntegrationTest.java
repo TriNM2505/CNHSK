@@ -128,9 +128,15 @@ class DictionarySearchIntegrationTest extends AbstractIntegrationTest {
                 .containsExactly("WORD", "GRAMMAR", "CHAR");
         assertThat(result.path("total").asInt()).isEqualTo(3);
         assertThat(result.path("items").get(0).fieldNames()).toIterable().containsExactlyInAnyOrder(
-                "id", "kind", "text", "pinyin", "sinoViet", "meaningVi", "hskLevel", "approximate");
+                "id", "kind", "text", "pinyin", "sinoViet", "meaningVi", "hskLevel", "approximate",
+                "imageUrl");
         assertThat(result.toString()).doesNotContain("extra", "answerKey", "frequency", "knowledgePointId");
         assertThat(result.path("items").get(0).path("approximate").asBoolean()).isFalse();
+        assertThat(result.path("items").get(0).path("imageUrl").isNull()).isTrue();
+        jdbc.update("UPDATE learning.lexemes SET extra = jsonb_set(extra, '{image_url}', to_jsonb(CAST(? AS text))) "
+                + "WHERE kind = 'WORD' AND text = '好'", "https://res.cloudinary.com/demo/image/upload/word.jpg");
+        assertThat(response(request("HANZI", "好")).path("items").get(0).path("imageUrl").asText())
+                .isEqualTo("https://res.cloudinary.com/demo/image/upload/word.jpg");
         lexeme(LexemeKind.WORD, "你好", "nǐ hǎo", "xin chào thử", 1);
         assertThat(response(request("HANZI", "你好")).path("items").get(0).path("text").asText()).isEqualTo("你好");
     }

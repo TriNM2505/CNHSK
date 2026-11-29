@@ -36,7 +36,7 @@ describe('HSK-format mock paper preparation', () => {
     vi.resetAllMocks()
     vi.mocked(getMockPool).mockImplementation((level) => Promise.resolve(pool(level, 3)))
     vi.mocked(getWordImages).mockResolvedValue([
-      { lexemeId: 7, text: '猫', pinyin: 'māo', meaningVi: 'con mèo', imageUrl: null },
+      { lexemeId: 7, text: '猫', pinyin: 'māo', meaningVi: 'con mèo', imageUrl: null, usedInExam: true },
       { lexemeId: 8, text: '书', pinyin: 'shū', meaningVi: 'sách', imageUrl: 'https://img.test/book.png' },
     ])
   })
@@ -59,6 +59,8 @@ describe('HSK-format mock paper preparation', () => {
     const user = userEvent.setup()
     render(<MockPrepPanel onBuilt={vi.fn()} />)
     expect(await screen.findByText('Ảnh thật cho từ vựng HSK 1 (1/2 từ có ảnh)')).toBeInTheDocument()
+    expect(screen.getByText('Đề HSK 1 cần: 0/1 từ đã có ảnh')).toBeInTheDocument()
+    expect(screen.getAllByText('Đề cần', { selector: 'span' })).toHaveLength(1)
     const file = new File(['x'], 'cat.png', { type: 'image/png' })
     await user.upload(screen.getByLabelText('Tải ảnh cho 猫'), file)
     expect(uploadWordImage).toHaveBeenCalledWith(7, file)

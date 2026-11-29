@@ -69,13 +69,14 @@ class LexemeDetailIntegrationTest extends AbstractIntegrationTest {
         else assertThat(result.path("strokeCount").asInt()).isEqualTo(strokes);
         assertThat(result.fieldNames()).toIterable().containsExactlyInAnyOrder("id", "kind", "text", "pinyin",
                 "sinoViet", "meaningVi", "hskLevel", "audioUrl", "radical", "strokeCount", "strokeData",
-                "examples", "structure", "components", "containedIn", "related");
+                "examples", "structure", "components", "containedIn", "related", "imageUrl");
+        assertThat(result.path("imageUrl").isNull()).isTrue();
         for (String array : List.of("examples", "components", "containedIn", "related")) assertThat(result.path(array)).isEmpty();
     }
 
     @Test
     void FR007_AT07_wordComponentsUseOutgoingContainsAndReferencesExposeOnlyPublicFields() throws Exception {
-        long word = lexeme("WORD", "{}", null);
+        long word = lexeme("WORD", "{\"image_url\":\"https://res.cloudinary.com/demo/image/upload/word.jpg\"}", null);
         long first = lexeme("CHAR", "{}", null);
         long second = lexeme("CHAR", "{}", null);
         long unrelated = lexeme("CHAR", "{}", null);
@@ -84,6 +85,7 @@ class LexemeDetailIntegrationTest extends AbstractIntegrationTest {
         link(word, unrelated, "RELATED");
         JsonNode result = response(request(Long.toString(word)));
         assertThat(ids(result, "components")).containsExactly(first, second);
+        assertThat(result.path("imageUrl").asText()).isEqualTo("https://res.cloudinary.com/demo/image/upload/word.jpg");
         assertThat(result.path("strokeData").isNull()).isTrue();
         assertThat(result.path("components")).allSatisfy(reference ->
                 assertThat(reference.fieldNames()).toIterable().containsExactlyInAnyOrder("id", "text", "pinyin", "meaningVi"));

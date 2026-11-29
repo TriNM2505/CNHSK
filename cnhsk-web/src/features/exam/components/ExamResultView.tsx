@@ -19,7 +19,8 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { FastAnswersNotice } from '@/features/practice/components/FastAnswersNotice'
-import { Button, Card, PageHeader, Progress } from '@/shared/ui'
+import { Button, Card, PageHeader, Progress, WordPicture } from '@/shared/ui'
+import { pictureLines } from '../pictureText'
 import type { ExamResult, ResultItem, WeakPoint } from '../types'
 
 const filters = { ALL: 'Tất cả', WRONG: 'Sai', BLANK: 'Bỏ trống' } as const
@@ -49,6 +50,27 @@ function answerText(item: ResultItem, key: string) {
   const pieces = [...key].map((part) => options.find((entry) => entry.key === part))
   if (key.length > 1 && pieces.every(Boolean)) return pieces.map((piece) => piece!.text).join('')
   return key
+}
+
+/** A picture option is named by its key and photo; every other answer by its text. */
+function Answer({ item, answer }: { item: ResultItem; answer: string }) {
+  const imageUrl = item.options?.find((entry) => entry.key === answer)?.imageUrl
+  return imageUrl ? (
+    <span className="inline-flex items-center gap-2 align-middle">
+      {answer}. <WordPicture alt={`Hình ${answer}`} className="size-20" src={imageUrl} />
+    </span>
+  ) : (
+    <>{answerText(item, answer)}</>
+  )
+}
+
+/** The stem without the emoji its photo replaces. */
+function stemText(item: ResultItem) {
+  if (!item.imageUrl || !item.stem) return item.stem
+  return pictureLines(item.stem)
+    .filter((line) => !line.picture)
+    .map((line) => line.text)
+    .join('\n')
 }
 
 function ChineseLandscapeBannerArt() {
@@ -622,20 +644,21 @@ export function ExamResultView({
                     </div>
 
                     <p className="break-words font-hanzi text-h3 text-ink" lang="zh-CN">
-                      {item.stem}
+                      {stemText(item)}
                     </p>
+                    <WordPicture alt={`Hình của câu ${item.no}`} className="max-h-60 max-w-full" src={item.imageUrl} />
 
                     <div className="space-y-2">
                       <p className="flex items-center gap-2.5 rounded-md bg-surface/90 px-4 py-3 text-body-sm text-ink shadow-sm">
                         <Circle aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
                         <span>
                           Câu trả lời của bạn:{' '}
-                          {item.yourAnswer ? answerText(item, item.yourAnswer) : 'Bỏ trống'}
+                          {item.yourAnswer ? <Answer answer={item.yourAnswer} item={item} /> : 'Bỏ trống'}
                         </span>
                       </p>
                       <p className="flex items-center gap-2.5 rounded-md bg-success-bg px-4 py-3 text-body-sm font-semibold text-success">
                         <CircleDot aria-hidden="true" className="size-4 shrink-0 text-success" />
-                        <span>Đáp án đúng: {answerText(item, item.correctKey)}</span>
+                        <span>Đáp án đúng: <Answer answer={item.correctKey} item={item} /></span>
                       </p>
                     </div>
 

@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react'
 
 import { ChoiceQuestion } from '@/features/practice'
 import type { AnswerResult, ServedItemView, SessionView } from '@/features/practice/types'
-import { Button, Card, ErrorState, HanziText, PageBanner, Progress, Skeleton } from '@/shared/ui'
+import { Button, Card, ErrorState, HanziText, PageBanner, Progress, Skeleton, WordPicture } from '@/shared/ui'
 
 import { formatMasteryDateTime } from '../formatDateTime'
 import type { FlashcardRating } from '../types'
@@ -106,6 +106,7 @@ function FlashcardReview(props: ReadyProps) {
               <p className="text-label text-ink-secondary">{prompt.sinoViet}</p>
             ) : null}
             {prompt.meaning ? <p className="text-h3 text-ink">{prompt.meaning}</p> : null}
+            <WordPicture alt={`Ảnh minh hoạ ${prompt.text ?? ''}`} className="mx-auto max-h-60 max-w-full" src={prompt.imageUrl} />
             {prompt.examples?.length ? (
               <ul className="mx-auto max-w-reading space-y-1 pt-3 text-body-sm text-ink-secondary">
                 {prompt.examples.map((example, index) => (

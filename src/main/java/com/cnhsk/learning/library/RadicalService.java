@@ -43,7 +43,8 @@ public class RadicalService {
         if (approximate) result = queries.byRadical(normalized, strokes, true, page, size);
         boolean fallback = approximate;
         return new SearchResult(result.items().stream().map(row -> new LexemeSummary(row.id(), row.kind(),
-                row.text(), row.pinyin(), row.sinoViet(), row.meaningVi(), row.hskLevel(), fallback)).toList(),
+                row.text(), row.pinyin(), row.sinoViet(), row.meaningVi(), row.hskLevel(), fallback,
+                row.imageUrl())).toList(),
                 result.total(), null);
     }
 

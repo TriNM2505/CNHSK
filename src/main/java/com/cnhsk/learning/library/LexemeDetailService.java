@@ -43,7 +43,8 @@ public class LexemeDetailService {
         Map<String, String> strokeData = "CHAR".equals(row.kind()) ? Map.of("source", "hanzi-writer-data") : null;
         return new LexemeDetail(row.id(), row.kind(), row.text(), row.pinyin(), row.sinoViet(), row.meaningVi(),
                 row.hskLevel(), row.audioUrl(), row.radical(), row.strokeCount(), strokeData, examples(row.examples()),
-                row.structure(), bucket(references, "components"), bucket(references, "containedIn"), bucket(references, "related"));
+                row.structure(), bucket(references, "components"), bucket(references, "containedIn"), bucket(references, "related"),
+                row.imageUrl());
     }
 
     private List<LexemeExample> examples(String json) {
@@ -77,7 +78,8 @@ public class LexemeDetailService {
     public record LexemeDetail(long id, String kind, String text, String pinyin, String sinoViet, String meaningVi,
                                Integer hskLevel, String audioUrl, String radical, Integer strokeCount,
                                Map<String, String> strokeData, List<LexemeExample> examples, String structure,
-                               List<LexemeRef> components, List<LexemeRef> containedIn, List<LexemeRef> related) {
+                               List<LexemeRef> components, List<LexemeRef> containedIn, List<LexemeRef> related,
+                                @Schema(types = {"string", "null"}) String imageUrl) {
     }
 
     @Schema(name = "LexemeRef")

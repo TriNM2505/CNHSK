@@ -56,7 +56,7 @@ public class TopicStudyService {
                 : word.getExtra().examples().stream()
                         .map(example -> new ServedItem.Example(example.cn(), example.pinyin(), example.vi())).toList();
         var prompt = new ServedItem.Prompt(word.getText(), word.getPinyin(), word.getSinoViet(), word.getMeaningVi(),
-                word.getAudioUrl(), null, null, examples, word.getKind().name());
+                word.getAudioUrl(), null, null, examples, word.getKind().name(), null, null, word.getExtra().imageUrl());
         // FR-021's threshold is applied by the source hook only to LEARNED/KNOWN, not skip/audio failures.
         return new ServedItem(no, ItemType.STUDY_CARD, Skill.VOCAB, word.getId(), prompt,
                 null, null, null, null, new ServedItem.Rules(0, 3, word.getAudioUrl() != null));

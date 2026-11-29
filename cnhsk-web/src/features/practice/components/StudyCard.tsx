@@ -1,6 +1,6 @@
 import type { ServedItemView } from '@/features/practice/types'
 import { AudioButton, type AudioFailurePayload } from '@/features/practice/components/AudioButton'
-import { Button, Card, HanziText } from '@/shared/ui'
+import { Button, Card, HanziText, WordPicture } from '@/shared/ui'
 
 export interface StudyCardProps {
   item: ServedItemView
@@ -32,6 +32,7 @@ export function StudyCard({
           <p className="mt-1 text-label uppercase text-ink-secondary">{prompt.sinoViet}</p>
         ) : null}
         {prompt.meaning ? <p className="mt-4 text-body text-ink">{prompt.meaning}</p> : null}
+        <WordPicture alt={`Ảnh minh hoạ ${prompt.text ?? ''}`} className="mx-auto mt-4 max-h-60 max-w-full" src={prompt.imageUrl} />
       </div>
 
       {prompt.audioUrl ? (

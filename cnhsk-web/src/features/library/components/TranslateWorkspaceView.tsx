@@ -16,6 +16,7 @@ import {
   StatusBadge,
   type HskLevel,
   type PageStateValue,
+  WordPicture,
 } from '@/shared/ui'
 import './LibraryView.css'
 
@@ -400,6 +401,7 @@ export function TranslateWorkspaceView(props: TranslateWorkspaceViewProps) {
                           {entry.approximate ? <StatusBadge tone="warning">Số nét gần đúng</StatusBadge> : null}
                         </span>
                       </span>
+                      <WordPicture className="size-14 shrink-0" src={entry.imageUrl} />
                     </button>
                   </li>
                 ))}

@@ -102,6 +102,7 @@ components:
       properties:
         key: { type: string, pattern: '^[A-F]$' }
         text: { type: string }
+        imageUrl: { type: string, description: Ảnh của phương án; không có khi phương án chỉ có chữ hoặc emoji }
     ResultItem:
       type: object
       required: ['no', sectionIndex, stem, options, correctKey, result]
@@ -118,6 +119,7 @@ components:
         primaryKidName: { type: [string, 'null'] }
         errorKid: { type: [string, 'null'], description: Mã lỗi gắn phương án người học chọn (spec 010) }
         errorNote: { type: [string, 'null'] }
+        imageUrl: { type: [string, 'null'], description: Ảnh của câu hỏi }
     KidCount:
       type: object
       required: [kid, nameVi, wrong, total]

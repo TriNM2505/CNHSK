@@ -24,13 +24,14 @@ export type ExamSummary = {
 }
 
 export type SectionScore = { index: number; maxScore: number; name: string; score: number }
-export type ResultOption = { key: string; text: string }
+export type ResultOption = { key: string; text: string; imageUrl?: string | null }
 
 export type ResultItem = {
   correctKey: string
   errorKid: string | null
   errorNote: string | null
   explanation: string | null
+  imageUrl?: string | null
   no: number
   /** Absent for typed answers, which have no options. */
   options: ResultOption[] | null

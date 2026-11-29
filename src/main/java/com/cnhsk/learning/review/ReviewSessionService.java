@@ -141,7 +141,8 @@ public class ReviewSessionService {
 
     private static ServedItem.Prompt flashcardPrompt(Lexeme lexeme, LexemeKind kind) {
         return new ServedItem.Prompt(lexeme.getText(), lexeme.getPinyin(), lexeme.getSinoViet(),
-                lexeme.getMeaningVi(), lexeme.getAudioUrl(), null, null, examples(lexeme.getExtra()), kind.name());
+                lexeme.getMeaningVi(), lexeme.getAudioUrl(), null, null, examples(lexeme.getExtra()), kind.name(),
+                null, null, lexeme.getExtra() == null ? null : lexeme.getExtra().imageUrl());
     }
 
     private static List<ServedItem.Example> examples(LexemeExtra extra) {

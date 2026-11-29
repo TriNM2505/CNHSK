@@ -64,10 +64,10 @@ public class CharacterQueryService {
     }
 
     public record CharacterSummary(long id, String text, String pinyin, String meaning, Short hskLevel,
-            Short strokeCount, boolean hasAudio) {
+            Short strokeCount, boolean hasAudio, String imageUrl) {
         static CharacterSummary from(Lexeme x) {
             return new CharacterSummary(x.getId(), x.getText(), x.getPinyin(), x.getMeaningVi(), x.getHskLevel(),
-                    x.getStrokeCount(), x.getAudioUrl() != null);
+                    x.getStrokeCount(), x.getAudioUrl() != null, x.getExtra() == null ? null : x.getExtra().imageUrl());
         }
     }
     public record CharacterPage(List<CharacterSummary> items, int page, int size, long totalElements) { }

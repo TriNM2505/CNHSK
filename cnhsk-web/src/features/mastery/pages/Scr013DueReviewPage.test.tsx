@@ -186,6 +186,19 @@ describe('SCR-013 Due Review (FR-026, AT-26)', () => {
     expect(mocks.answer).toHaveBeenCalledWith(88, expect.objectContaining({ no: 2, answer: 'A' }))
   })
 
+  it('shows the word picture only after the flashcard is revealed', async () => {
+    const card = flashcard(1)
+    const imageUrl = 'https://img.test/study.jpg'
+    mocks.start.mockResolvedValue(reviewSession([{ ...card, prompt: { ...card.prompt, imageUrl } }]))
+
+    renderPage()
+
+    expect(await screen.findByText('我学习。')).toBeVisible()
+    expect(screen.queryByRole('img', { name: /Ảnh minh hoạ/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Hiện đáp án' }))
+    expect(screen.getByRole('img', { name: 'Ảnh minh hoạ 我学习。' })).toHaveAttribute('src', imageUrl)
+  })
+
   it('sends each flashcard rating and advances after successful recording', async () => {
     mocks.start.mockResolvedValue(reviewSession([flashcard(1), flashcard(2), flashcard(3), flashcard(4)]))
 

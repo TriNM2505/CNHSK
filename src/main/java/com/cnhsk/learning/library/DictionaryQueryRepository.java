@@ -12,7 +12,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class DictionaryQueryRepository {
 
-    private static final String FIELDS = "x.id, x.kind, x.text, x.pinyin, x.sino_viet, x.meaning_vi, x.hsk_level";
+    private static final String FIELDS = "x.id, x.kind, x.text, x.pinyin, x.sino_viet, x.meaning_vi, x.hsk_level, "
+            + "x.extra ->> 'image_url' AS image_url";
     private final EntityManager entityManager;
 
     public DictionaryQueryRepository(EntityManager entityManager) {
@@ -108,12 +109,13 @@ public class DictionaryQueryRepository {
             Number level = (Number) row.get("hsk_level");
             return new LexemeRow(((Number) row.get("id")).longValue(), row.get("kind", String.class),
                     row.get("text", String.class), row.get("pinyin", String.class), row.get("sino_viet", String.class),
-                    row.get("meaning_vi", String.class), level == null ? null : level.intValue());
+                    row.get("meaning_vi", String.class), level == null ? null : level.intValue(),
+                    row.get("image_url", String.class));
         }).toList();
     }
 
     public record LexemeRow(long id, String kind, String text, String pinyin, String sinoViet, String meaningVi,
-                            Integer hskLevel) {
+                            Integer hskLevel, String imageUrl) {
     }
 
     public record Result(List<LexemeRow> items, long total) {

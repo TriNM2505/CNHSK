@@ -28,6 +28,7 @@ export type LexemeSummary = {
   meaningVi: string
   hskLevel?: number | null
   approximate: boolean
+  imageUrl?: string | null
 }
 
 export type SearchResult = {

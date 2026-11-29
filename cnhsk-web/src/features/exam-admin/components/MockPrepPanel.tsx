@@ -54,6 +54,7 @@ function WordImages({ level }: { level: number }) {
   const [error, setError] = useState<string>()
   const list = words.data ?? []
   const pictured = list.filter((word) => word.imageUrl).length
+  const needed = list.filter((word) => word.usedInExam)
 
   async function change(lexemeId: number, action: () => Promise<unknown>) {
     setPending(lexemeId)
@@ -74,10 +75,15 @@ function WordImages({ level }: { level: number }) {
         Ảnh thật cho từ vựng HSK {level} ({pictured}/{list.length} từ có ảnh)
       </summary>
       <p className="mt-2 text-body-sm text-ink-secondary">
-        Không bắt buộc: câu có hình dùng emoji được. Từ nào khó vẽ bằng emoji thì tải ảnh thật (tự chụp hoặc miễn phí
-        bản quyền như Pixabay, Unsplash, Openclipart), bấm <strong>Chép link</strong> rồi dán vào cột{' '}
-        <code>image_url</code> hoặc <code>option_images</code> của file nạp. Mỗi từ một ảnh, dùng lại cho mọi đề.
+        Từ có nhãn <strong>Đề cần</strong>: tải ảnh lên là đề thi thử tự dùng từ lượt thi mới, không cần nạp lại câu
+        hỏi. Câu chọn hình chỉ đổi khi mọi phương án đều có ảnh, chưa đủ thì vẫn dùng emoji. Dùng ảnh tự chụp hoặc có
+        giấy phép phù hợp, không có chữ làm lộ đáp án.
       </p>
+      {needed.length ? (
+        <p className="mt-2 font-semibold">
+          Đề HSK {level} cần: {needed.filter((word) => word.imageUrl).length}/{needed.length} từ đã có ảnh
+        </p>
+      ) : null}
       {error ? <p role="alert" className="mt-2 text-danger">{error}</p> : null}
       <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((word) => (
@@ -92,6 +98,7 @@ function WordImages({ level }: { level: number }) {
             <span className="min-w-0 flex-1">
               <span className="block font-hanzi text-lg" lang="zh-CN">
                 {word.text}
+                {word.usedInExam ? <span className="ml-2 font-sans text-caption font-semibold text-brand-700">Đề cần</span> : null}
               </span>
               <span className="block truncate text-caption text-ink-secondary">
                 {word.pinyin} · {word.meaningVi}

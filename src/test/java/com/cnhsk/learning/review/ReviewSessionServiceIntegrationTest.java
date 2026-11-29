@@ -94,6 +94,23 @@ class ReviewSessionServiceIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void wordPictureIsServedOnFlashcardsButNeverOnChoiceQuestions() {
+        long user = user();
+        long card = lexeme("picture-card");
+        long choice = word("picture-choice");
+        for (int index = 0; index < 5; index++) word("picture-distractor-" + index);
+        jdbc.update("UPDATE learning.lexemes SET extra = jsonb_build_object('image_url', CAST(? AS text)) "
+                + "WHERE id IN (?, ?)", "https://res.cloudinary.com/demo/image/upload/word.jpg", card, choice);
+        seed(user, card, NOW.minusSeconds(172_800));
+        seed(user, choice, NOW.minusSeconds(86_400));
+
+        var items = reviews.start(user, false).session().items();
+        assertThat(items).extracting(item -> item.type().name()).containsExactly("FLASHCARD_RATING", "MEANING_CHOICE");
+        assertThat(items).extracting(item -> item.prompt().imageUrl())
+                .containsExactly("https://res.cloudinary.com/demo/image/upload/word.jpg", null);
+    }
+
+    @Test
     void AT22_limitsAheadCandidatesAndLexemeLoadToConfiguredFiftyItems() {
         long user = user();
         List<Long> ids = new ArrayList<>();

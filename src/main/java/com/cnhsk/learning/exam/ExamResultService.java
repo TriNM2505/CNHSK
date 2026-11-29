@@ -94,7 +94,8 @@ public class ExamResultService {
             }
             items.add(new ResultItem(item.no(), exam.sectionOf().get(item.no()), item.prompt().text(),
                     item.options(), choice, item.answer(), result, nonBlank(item.explanation()), kid, name,
-                    error == null ? null : error.errorKid(), error == null ? null : error.errorNote()));
+                    error == null ? null : error.errorKid(), error == null ? null : error.errorNote(),
+                    item.prompt().imageUrl()));
         }
         List<KidCount> wrongByKid = counts.entrySet().stream().filter(entry -> entry.getValue()[1] > 0)
                 .map(entry -> new KidCount(entry.getKey(), names.get(entry.getKey()),
@@ -147,7 +148,7 @@ public class ExamResultService {
     public record KidCount(String kid, String nameVi, int wrong, int total) {}
     public record ResultItem(int no, int sectionIndex, String stem, List<ServedItem.Option> options, String yourAnswer,
             String correctKey, ItemResult result, String explanation, String primaryKid, String primaryKidName,
-            String errorKid, String errorNote) {}
+            String errorKid, String errorNote, String imageUrl) {}
     public record ExamResult(long sessionId, ExamIdentity exam, Instant submittedAt, long score, long maxScore,
             int percent, long correctCount, int totalCount, List<SectionScore> bySection, PreviousAttempt previous,
             List<ResultItem> items, List<KidCount> wrongByKid, boolean suspicious) {}

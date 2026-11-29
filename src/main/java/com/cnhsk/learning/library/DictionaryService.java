@@ -61,7 +61,7 @@ public class DictionaryService {
 
     private static LexemeSummary summary(LexemeRow row) {
         return new LexemeSummary(row.id(), row.kind(), row.text(), row.pinyin(), row.sinoViet(), row.meaningVi(),
-                row.hskLevel(), false);
+                row.hskLevel(), false, row.imageUrl());
     }
 
     public static ApiException invalid(String field, String message) {
@@ -71,7 +71,8 @@ public class DictionaryService {
 
     @Schema(name = "LexemeSummary")
     public record LexemeSummary(long id, String kind, String text, String pinyin, String sinoViet, String meaningVi,
-                                Integer hskLevel, boolean approximate) {
+                                Integer hskLevel, boolean approximate,
+                                @Schema(types = {"string", "null"}) String imageUrl) {
     }
 
     @Schema(name = "SearchResult")

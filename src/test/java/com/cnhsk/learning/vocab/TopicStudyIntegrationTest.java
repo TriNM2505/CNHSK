@@ -183,7 +183,8 @@ class TopicStudyIntegrationTest extends AbstractIntegrationTest {
         word.setExtra(new LexemeExtra(List.of(new LexemeExtra.Example("我们是朋友", "wǒmen shì péngyou", "Chúng tôi là bạn")),
                 List.of("private-tag"), "private-structure", "private-explanation", "private-mistake",
                 List.of(new LexemeExtra.Exercise(1, "private-exercise", List.of(new LexemeExtra.Option("A", "secret")),
-                        "private-answer", "private-answer-explanation"))));
+                        "private-answer", "private-answer-explanation")),
+                "https://res.cloudinary.com/demo/image/upload/word.jpg"));
         lexemes.saveAndFlush(word);
         JsonNode session = start(owner, topic, 201);
         JsonNode card = session.path("items").get(0);
@@ -191,7 +192,9 @@ class TopicStudyIntegrationTest extends AbstractIntegrationTest {
         assertThat(card.path("skill").asText()).isEqualTo("VOCAB");
         JsonNode prompt = card.path("prompt");
         assertThat(prompt.fieldNames()).toIterable()
-                .containsExactlyInAnyOrder("text", "pinyin", "sinoViet", "meaning", "examples", "audioUrl", "kind");
+                .containsExactlyInAnyOrder("text", "pinyin", "sinoViet", "meaning", "examples", "audioUrl", "kind",
+                        "imageUrl");
+        assertThat(prompt.path("imageUrl").asText()).isEqualTo("https://res.cloudinary.com/demo/image/upload/word.jpg");
         assertThat(prompt.path("meaning").asText()).isEqualTo("bạn; bằng hữu");
         assertThat(prompt.path("examples").get(0).path("vi").asText()).isEqualTo("Chúng tôi là bạn");
         assertThat(prompt.path("kind").asText()).isEqualTo("WORD");

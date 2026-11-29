@@ -75,6 +75,40 @@ describe('SCR-022 exam result FR-026 / AT-27', () => {
     expect(screen.getByText('Câu trả lời của bạn: 喜欢我茶')).toBeVisible()
     expect(screen.getByText('Đáp án đúng: 我喜欢茶')).toBeVisible()
   })
+  it('shows the photos of the attempt instead of emoji, and emoji for attempts without photos', async () => {
+    const [first] = examReviewFixture.items
+    const options = [
+      { key: 'A', text: '🐱', imageUrl: 'https://img.test/cat.jpg' },
+      { key: 'B', text: '🐶', imageUrl: 'https://img.test/dog.jpg' },
+    ]
+    vi.mocked(getExamResult).mockResolvedValue({
+      ...examReviewFixture,
+      items: [
+        { ...first!, no: 1, stem: '我的猫很漂亮。', result: 'WRONG', options, yourAnswer: 'B', correctKey: 'A' },
+        { ...first!, no: 2, stem: '🍎\n这是苹果。', imageUrl: 'https://img.test/apple.jpg' },
+        {
+          ...first!,
+          no: 3,
+          stem: '🍎 这是苹果吗？',
+          options: options.map(({ key, text }) => ({ key, text })),
+          yourAnswer: 'A',
+          correctKey: 'A',
+        },
+      ],
+    })
+    open()
+    const withPhotos = await screen.findByRole('article', { name: 'Câu 1' })
+    expect(within(withPhotos).getByRole('img', { name: 'Hình B' })).toHaveAttribute('src', 'https://img.test/dog.jpg')
+    expect(within(withPhotos).getByRole('img', { name: 'Hình A' })).toHaveAttribute('src', 'https://img.test/cat.jpg')
+    expect(withPhotos).not.toHaveTextContent(/🐱|🐶/u)
+    const stemPhoto = screen.getByRole('article', { name: 'Câu 2' })
+    expect(within(stemPhoto).getByRole('img', { name: 'Hình của câu 2' })).toBeVisible()
+    expect(stemPhoto).toHaveTextContent('这是苹果。')
+    expect(stemPhoto).not.toHaveTextContent('🍎')
+    const old = screen.getByRole('article', { name: 'Câu 3' })
+    expect(old).toHaveTextContent('🍎 这是苹果吗？')
+    expect(old).toHaveTextContent('Đáp án đúng: A. 🐱')
+  })
   it('converts an HSK-format paper to the HSK scale with its pass mark', async () => {
     vi.mocked(getExamResult).mockResolvedValue({
       ...examReviewFixture,

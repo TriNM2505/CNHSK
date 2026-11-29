@@ -28,6 +28,8 @@ export type WordImage = {
   pinyin?: string | null
   meaningVi: string
   imageUrl?: string | null
+  /** Needed by the mock papers; its picture replaces the emoji there. */
+  usedInExam?: boolean
 }
 
 export function getMockPool(level: number, signal?: AbortSignal) {
