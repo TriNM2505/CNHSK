@@ -44,7 +44,7 @@ public class LexemeRowWriter implements RowWriter {
         LexemeExtra old = RowWriteSupport.extra(lexeme.getExtra());
         LexemeExtra extra = new LexemeExtra(RowWriteSupport.examples(row, old.examples(), false),
                 RowWriteSupport.tokens(row, "tags", old.tags()), old.structure(), old.explanation(),
-                old.commonMistake(), old.exercises());
+                old.commonMistake(), old.exercises(), old.imageUrl());
         changes.set(lexeme.getExtra(), extra, lexeme::setExtra);
         if (existing == null || changes.changed()) {
             lexeme.setPinyinNorm(PinyinUtils.normalize(lexeme.getPinyin()));

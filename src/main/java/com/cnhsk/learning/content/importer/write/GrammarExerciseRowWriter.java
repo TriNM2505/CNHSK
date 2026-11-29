@@ -52,7 +52,7 @@ public class GrammarExerciseRowWriter implements RowWriter {
         }
         exercises.sort(Comparator.comparingInt(LexemeExtra.Exercise::no));
         grammar.setExtra(new LexemeExtra(extra.examples(), extra.tags(), extra.structure(), extra.explanation(),
-                extra.commonMistake(), exercises));
+                extra.commonMistake(), exercises, extra.imageUrl()));
         lexemes.saveAndFlush(grammar);
         return existing == null ? RowAction.CREATE : RowAction.UPDATE;
     }

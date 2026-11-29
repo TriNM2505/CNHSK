@@ -38,7 +38,7 @@ public class GrammarRowWriter implements RowWriter {
         LexemeExtra extra = new LexemeExtra(RowWriteSupport.examples(row, old.examples(), true), old.tags(),
                 RowWriteSupport.value(row, "structure", old.structure()),
                 RowWriteSupport.value(row, "explanation_vi", old.explanation()),
-                RowWriteSupport.value(row, "common_mistake_vi", old.commonMistake()), old.exercises());
+                RowWriteSupport.value(row, "common_mistake_vi", old.commonMistake()), old.exercises(), old.imageUrl());
         changes.set(grammar.getExtra(), extra, grammar::setExtra);
         if (existing == null || changes.changed()) {
             grammar.setMeaningNorm(TextNormalizer.normalizeMeaning(grammar.getMeaningVi()));

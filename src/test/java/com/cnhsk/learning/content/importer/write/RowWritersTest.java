@@ -163,7 +163,8 @@ class RowWritersTest {
         Lexeme stored = (Lexeme) lastSaved(ImportDataType.LEXEME);
         LexemeExtra old = stored.getExtra();
         LexemeExtra.Example tail = new LexemeExtra.Example("你好", "nǐ hǎo", "xin chào");
-        stored.setExtra(new LexemeExtra(List.of(old.examples().get(0), tail), old.tags(), "cấu trúc cũ", "giải thích cũ", "lỗi cũ", List.of()));
+        stored.setExtra(new LexemeExtra(List.of(old.examples().get(0), tail), old.tags(), "cấu trúc cũ", "giải thích cũ", "lỗi cũ", List.of(),
+                "https://example.test/word.jpg"));
         bindExisting(ImportDataType.LEXEME, stored);
         values.put("meaning_vi", "nghĩa mới");
         values.put("audio_url", "");
@@ -174,6 +175,7 @@ class RowWritersTest {
         assertThat(stored.getExtra().explanation()).isEqualTo("giải thích cũ");
         assertThat(stored.getExtra().commonMistake()).isEqualTo("lỗi cũ");
         assertThat(stored.getExtra().exercises()).isEmpty();
+        assertThat(stored.getExtra().imageUrl()).isEqualTo("https://example.test/word.jpg");
     }
 
     @Test

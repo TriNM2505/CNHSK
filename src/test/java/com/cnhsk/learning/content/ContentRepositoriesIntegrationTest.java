@@ -142,6 +142,23 @@ class ContentRepositoriesIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void wordWithAnUploadedPictureStaysReadableAndKeepsThePictureWhenSaved() {
+        Lexeme word = lexemes.saveAndFlush(lexeme(LexemeKind.WORD, "苹果"));
+        // The picture library writes the address straight into the JSON column, outside the entity.
+        jdbcTemplate.update("UPDATE learning.lexemes SET extra = jsonb_set(extra, '{image_url}', "
+                + "to_jsonb(CAST(? AS text))) WHERE id = ?", "https://example.test/apple.jpg", word.getId());
+        entityManager.clear();
+
+        Lexeme loaded = lexemes.findByKindAndText(LexemeKind.WORD, "苹果").orElseThrow();
+        assertThat(loaded.getExtra().imageUrl()).isEqualTo("https://example.test/apple.jpg");
+        loaded.setMeaningVi("quả táo");
+        lexemes.saveAndFlush(loaded);
+
+        assertThat(jdbcTemplate.queryForObject("SELECT extra->>'image_url' FROM learning.lexemes WHERE id = ?",
+                String.class, word.getId())).isEqualTo("https://example.test/apple.jpg");
+    }
+
+    @Test
     void FR013_lexemeMetadataRetainsSmallintsTextAndSearchColumns() {
         Lexeme character = lexeme(LexemeKind.CHAR, "你");
         character.setPinyin("nǐ");
