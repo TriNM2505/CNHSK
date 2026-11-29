@@ -34,7 +34,7 @@ export function PostModerationDetailView({ post }: { post: ModerationPost }) {
           </div>
           <div>
             <dt className="font-semibold text-ink-secondary">Trạng thái hiện tại</dt>
-            <dd className="font-semibold text-ink">{POST_STATUS_LABELS[post.status]}</dd>
+            <dd className="font-semibold text-ink">{post.deleted ? 'Đã xoá' : POST_STATUS_LABELS[post.status]}</dd>
           </div>
           <div>
             <dt className="font-semibold text-ink-secondary">Thời gian tạo</dt>

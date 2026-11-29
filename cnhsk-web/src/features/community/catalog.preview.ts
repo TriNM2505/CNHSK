@@ -42,6 +42,7 @@ const baseListProps = {
   categories: ['EXPERIENCE', 'QUESTION', 'STUDY_BUDDY', 'CULTURE', 'JOB'] as const,
   isLearner: false,
   onCategoryChange: () => undefined,
+  onDeleted: () => undefined,
   onPageChange: () => undefined,
   onRetry: () => undefined,
   onStatusChange: () => undefined,
@@ -214,9 +215,9 @@ function PostReviewPreview() {
 function CaseDecisionPreview() {
   const [note, setNote] = useState('')
   const [decision, setDecision] = useState<ReportDecision['decision'] | ''>('')
-  const [commentAction, setCommentAction] = useState<'HIDE' | 'DELETE' | ''>('')
+  const [contentAction, setContentAction] = useState<'HIDE' | 'DELETE' | ''>('')
   const [confirming, setConfirming] = useState(false)
-  return createElement(ReportDecisionForm, { targetKind: 'COMMENT', note, onNoteChange: setNote, decision, onDecisionChange: setDecision, commentAction, onCommentActionChange: setCommentAction, confirming, onConfirmingChange: setConfirming, disabled: false, onSubmit: () => undefined, onCancel: () => { setNote(''); setConfirming(false) } })
+  return createElement(ReportDecisionForm, { targetKind: 'COMMENT', note, onNoteChange: setNote, decision, onDecisionChange: setDecision, contentAction, onContentActionChange: setContentAction, confirming, onConfirmingChange: setConfirming, disabled: false, onSubmit: () => undefined, onCancel: () => { setNote(''); setConfirming(false) } })
 }
 const queuePreviewEntries: PreviewEntry[] = (['loading', 'empty', 'error', 'ready'] as const).flatMap((state) => [
   { id: `scr-060-${state}`, scr: 'SCR-060', title: `Bài chờ duyệt — ${state}`, group: 'screen' as const, render: () => createElement(PostModerationQueueView, { data: state === 'ready' ? moderationPage : undefined, state, error: 'Không thể tải hàng đợi.', page: 0, onPageChange: () => undefined, onRetry: () => undefined }) },

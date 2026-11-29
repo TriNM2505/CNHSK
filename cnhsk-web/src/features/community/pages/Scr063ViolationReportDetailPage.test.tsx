@@ -41,10 +41,10 @@ function shell(user: CurrentUser | null = moderator, path = '/moderation/reports
   return <AuthContext.Provider value={auth}><MemoryRouter initialEntries={[path]}><Navigation />{realQueue ? <LocationObservation /> : null}<Routes><Route path="/moderation/reports/:id" element={<Scr063ViolationReportDetailPage />} /><Route path="/moderation/reports" element={realQueue ? <Scr062ViolationReportQueuePage /> : <QueueDestination />} /></Routes></MemoryRouter></AuthContext.Provider>
 }
 const ready = () => screen.findByRole('heading', { name: 'Hồ sơ báo cáo #9' })
-function fill(decision: 'ACTION' | 'REJECT', commentAction?: 'HIDE' | 'DELETE', note = '  Đánh giá\n中文  ') {
+function fill(decision: 'ACTION' | 'REJECT', commentAction?: 'HIDE' | 'DELETE', note = '  Đánh giá\n中文  ', target = 'bình luận') {
   fireEvent.change(screen.getByRole('combobox', { name: 'Quyết định' }), { target: { value: decision } })
   fireEvent.change(screen.getByRole('textbox', { name: 'Lý do xử lý' }), { target: { value: note } })
-  if (commentAction) fireEvent.change(screen.getByRole('combobox', { name: 'Thao tác với bình luận' }), { target: { value: commentAction } })
+  if (commentAction) fireEvent.change(screen.getByRole('combobox', { name: `Thao tác với ${target}` }), { target: { value: commentAction } })
   fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục quyết định' }))
 }
 beforeEach(() => {
@@ -157,15 +157,16 @@ describe('SCR063 case decisions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận quyết định' }))
     await waitFor(() => expect(api.decideReportCase).toHaveBeenCalledWith(9, { decision: 'REJECT', note: 'Đánh giá\n中文' }))
   })
-  it.each(['ACTION', 'REJECT'] as const)('FR048_sends %s for a post without exposing or sending commentAction', async (decision) => {
+  it.each([['REJECT', undefined], ['ACTION', 'HIDE'], ['ACTION', 'DELETE']] as const)('FR048_FR089_sends %s %s for a post without a comment action', async (decision, postAction) => {
     vi.mocked(api.getReportCase).mockResolvedValue({ ...pending(), target: { kind: 'POST', id: 42, content: 'Bài viết bị báo cáo', title: 'Tiêu đề', category: 'QUESTION', status: 'APPROVED', author: { id: 7, displayName: null } } })
     render(shell())
     await ready()
-    fill(decision)
+    fill(decision, postAction, undefined, 'bài viết')
     expect(screen.queryByRole('combobox', { name: 'Thao tác với bình luận' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Kiểm duyệt bình luận' })).not.toBeInTheDocument()
+    if (postAction === 'DELETE') expect(screen.getByText('Xoá bài viết và đóng toàn bộ báo cáo trong hồ sơ?')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận quyết định' }))
-    await waitFor(() => expect(api.decideReportCase).toHaveBeenCalledWith(9, { decision, note: 'Đánh giá\n中文' }))
+    await waitFor(() => expect(api.decideReportCase).toHaveBeenCalledWith(9, postAction ? { decision, note: 'Đánh giá\n中文', postAction } : { decision, note: 'Đánh giá\n中文' }))
   })
   it('FR048_validates choice and trimmed note bounds, and requires an explicit comment action', async () => {
     render(shell())

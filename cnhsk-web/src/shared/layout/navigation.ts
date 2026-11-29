@@ -356,6 +356,13 @@ export const adminNavigation: readonly NavigationItem[] = [
     role: 'MODERATOR',
     to: '/moderation/reports',
   },
+  {
+    activePrefixes: ['/community'],
+    icon: UsersRound,
+    label: 'Cộng đồng',
+    role: 'MODERATOR',
+    to: '/community',
+  },
 ]
 
 export function isNavigationItemActive(pathname: string, item: NavigationItem): boolean {

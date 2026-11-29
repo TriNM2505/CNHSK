@@ -203,7 +203,7 @@ components:
         totalElements: { type: integer, format: int64 }
     ModerationPost:
       type: object
-      required: [id, title, content, category, status, author, createdAt, updatedAt]
+      required: [id, title, content, category, status, author, createdAt, updatedAt, deleted]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -220,6 +220,7 @@ components:
         publishedAt: { type: [string, 'null'], format: date-time }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
     RejectWrite:
       type: object
       required: [reason]
@@ -246,7 +247,7 @@ components:
         totalElements: { type: integer, format: int64 }
     ReportedPost:
       type: object
-      required: [kind, id, title, content, category, status, author]
+      required: [kind, id, title, content, category, status, author, deleted]
       properties:
         kind: { type: string, const: POST }
         id: { type: integer, format: int64 }
@@ -255,6 +256,7 @@ components:
         category: { $ref: '#/components/schemas/PostCategory' }
         status: { $ref: '#/components/schemas/PostStatus' }
         author: { $ref: '#/components/schemas/UserRef' }
+        deleted: { type: boolean }
     ReportedComment:
       type: object
       required: [kind, id, content, status, author, postId, postTitle]
@@ -304,6 +306,10 @@ components:
           type: string
           enum: [HIDE, DELETE]
           description: Bắt buộc khi decision = ACTION và hồ sơ trỏ tới bình luận; vắng mặt trong mọi trường hợp khác (FR-048)
+        postAction:
+          type: string
+          enum: [HIDE, DELETE]
+          description: Chỉ gửi khi decision = ACTION và hồ sơ trỏ tới bài viết; vắng mặt = HIDE (FR-089)
     CommentModeration:
       type: object
       required: [action, reason]

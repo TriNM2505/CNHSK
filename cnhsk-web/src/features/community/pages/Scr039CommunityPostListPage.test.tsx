@@ -12,6 +12,7 @@ import {
   listLikedPostIds,
   listMyPosts,
   listPinnedPosts,
+  deletePost,
   listPublishedPosts,
   pinPost,
 } from '../api/posts'
@@ -20,6 +21,7 @@ import Scr039CommunityPostListPage from './Scr039CommunityPostListPage'
 import { ownPage, ownPageWithStatuses, publishedPage } from '../test-fixtures'
 
 vi.mock('../api/posts', () => ({
+  deletePost: vi.fn(),
   likePost: vi.fn(),
   listFollowingPosts: vi.fn(),
   listLikedPostIds: vi.fn(),
@@ -104,6 +106,27 @@ describe('SCR-039 community post list (FR-057, FR-061, AT-49)', () => {
     expect(listMyPosts).not.toHaveBeenCalled()
     expect(listFollowingPosts).not.toHaveBeenCalled()
     expect(listLikedPostIds).not.toHaveBeenCalled()
+  })
+
+  it('FR087_authors see Xoá bài only on their own cards, and deleting reloads the feed', async () => {
+    const [mine, theirs] = [publishedPage.items[0]!, { ...publishedPage.items[0]!, id: 777, title: 'Bài của người khác', author: { id: 55, displayName: 'An' } }]
+    vi.mocked(listPublishedPosts).mockResolvedValue({ ...publishedPage, items: [{ ...mine, author: { id: learnerUser.id, displayName: 'Lan' } }, theirs], totalElements: 2 })
+    vi.mocked(deletePost).mockResolvedValue(undefined)
+    renderList('/community', learnerUser)
+    const feed = await publicFeed()
+    expect(feed.getAllByRole('button', { name: 'Xoá bài' })).toHaveLength(1)
+    const calls = feedCalls().length
+    await userEvent.click(feed.getByRole('button', { name: 'Xoá bài' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Xác nhận xoá bài' }))
+    await waitFor(() => expect(deletePost).toHaveBeenCalledWith(mine.id))
+    await waitFor(() => expect(feedCalls().length).toBeGreaterThan(calls))
+  })
+
+  it('FR088_moderators see Xoá bài on every card', async () => {
+    vi.mocked(listPublishedPosts).mockResolvedValue({ ...publishedPage, items: [publishedPage.items[0]!, { ...publishedPage.items[0]!, id: 778 }], totalElements: 2 })
+    renderList('/community', moderatorUser)
+    const feed = await publicFeed()
+    expect(feed.getAllByRole('button', { name: 'Xoá bài' })).toHaveLength(2)
   })
 
   it('FR006_public card displays the available author displayName as text', async () => {

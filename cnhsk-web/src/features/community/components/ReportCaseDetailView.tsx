@@ -43,7 +43,7 @@ export function ReportCaseDetailView({ reportCase }: { reportCase: ReportCaseDet
           <p>
             Trạng thái nội dung:{' '}
             {target.kind === 'POST'
-              ? POST_STATUS_LABELS[target.status]
+              ? target.deleted ? 'Đã xoá' : POST_STATUS_LABELS[target.status]
               : commentLabels[target.status]}
           </p>
         </div>

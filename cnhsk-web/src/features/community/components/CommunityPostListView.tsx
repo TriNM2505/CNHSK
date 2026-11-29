@@ -31,6 +31,7 @@ import {
 import { POST_CATEGORY_LABELS, POST_STATUS_LABELS } from '../labels'
 import { formatRelative } from '../relative-time'
 import { CommentsCountdown } from './CommentsCountdown'
+import { DeletePostButton } from './DeletePostButton'
 import { MediaGallery } from './MediaGallery'
 import { PostInteractions } from './PostInteractions'
 import type { OwnPost, OwnPostPage, PinnedPost, PostCategory, PostStatus, PostSummary, PostSummaryPage } from '../types'
@@ -45,14 +46,18 @@ type Props = {
   aside?: ReactNode
   categories: readonly PostCategory[]
   category: PostCategory | ''
+  currentUserId?: number
   currentUserName?: string
   data: PostSummaryPage | OwnPostPage | undefined
   error?: string
   /** Most discussed recent questions for the left column. */
   hotQuestions?: readonly PostSummary[]
   isLearner: boolean
+  /** Moderators may delete anyone's post. */
+  isModerator?: boolean
   mode: FeedMode
   onCategoryChange: (value: PostCategory | '') => void
+  onDeleted: () => void
   onPageChange: (page: number) => void
   onRetry: () => void
   onStatusChange: (value: PostStatus | '') => void
@@ -81,7 +86,20 @@ const CATEGORY_ICONS: Record<PostCategory, LucideIcon> = {
 }
 
 /** What a card needs to know about the person reading it. */
-type Viewer = { canInteract: boolean; likedIds: ReadonlySet<number>; name?: string }
+type Viewer = {
+  canInteract: boolean
+  id?: number
+  isModerator: boolean
+  likedIds: ReadonlySet<number>
+  name?: string
+  onDeleted: () => void
+}
+
+/** Authors delete their own posts and moderators any post; nobody else sees the button. */
+function DeleteAction({ post, viewer }: { post: PostSummary; viewer: Viewer }) {
+  const own = (viewer.canInteract || viewer.isModerator) && viewer.id === post.author.id
+  return own || viewer.isModerator ? <DeletePostButton onDeleted={viewer.onDeleted} own={own} postId={post.id} /> : null
+}
 
 const NO_LIKES: ReadonlySet<number> = new Set()
 
@@ -269,6 +287,7 @@ function PostCard({ post, viewer }: { post: PostSummary; viewer: Viewer }) {
         postId={post.id}
         viewerName={viewer.name}
       />
+      <DeleteAction post={post} viewer={viewer} />
     </article>
   )
 }
@@ -328,11 +347,12 @@ function PinnedCard({ onUnpin, post, viewer }: { onUnpin?: (id: number) => void;
         postId={post.id}
         viewerName={viewer.name}
       />
+      <DeleteAction post={post} viewer={viewer} />
     </article>
   )
 }
 
-function OwnPostCard({ post }: { post: OwnPost }) {
+function OwnPostCard({ onDeleted, post }: { onDeleted: () => void; post: OwnPost }) {
   const location = useLocation()
   const showReason = (post.status === 'REJECTED' || post.status === 'HIDDEN') && post.reviewReason
   return (
@@ -356,6 +376,9 @@ function OwnPostCard({ post }: { post: OwnPost }) {
           Sửa bài
         </Link>
       ) : null}
+      <div className="mt-3">
+        <DeletePostButton onDeleted={onDeleted} own postId={post.id} />
+      </div>
     </article>
   )
 }
@@ -367,8 +390,11 @@ export function CommunityPostListView(props: Props) {
   const pinnedIds = new Set(pinned.map((post) => post.id))
   const viewer: Viewer = {
     canInteract: props.isLearner,
+    id: props.currentUserId,
+    isModerator: props.isModerator ?? false,
     likedIds: props.likedIds ?? NO_LIKES,
     name: props.currentUserName,
+    onDeleted: props.onDeleted,
   }
   const totalElements = data?.totalElements ?? 0
 
@@ -444,7 +470,7 @@ export function CommunityPostListView(props: Props) {
             ) : (
               <div aria-label="Bài viết của tôi" className="grid gap-4">
                 {((data as OwnPostPage | undefined)?.items ?? []).map((post) => (
-                  <OwnPostCard key={post.id} post={post} />
+                  <OwnPostCard key={post.id} onDeleted={props.onDeleted} post={post} />
                 ))}
               </div>
             )}

@@ -64,6 +64,11 @@ export function updatePost(id: number, body: PostWrite): Promise<OwnPost> {
   return apiRequest<OwnPost>(`/api/community/posts/${id}`, { body, method: 'PUT' })
 }
 
+/** Authors delete their own posts. */
+export function deletePost(id: number): Promise<void> {
+  return apiRequest<void>(`/api/community/posts/${id}`, { method: 'DELETE' })
+}
+
 export function listMyPosts(
   { status, page = 0, size = 20 }: MyPostListParams = {},
   signal?: AbortSignal,

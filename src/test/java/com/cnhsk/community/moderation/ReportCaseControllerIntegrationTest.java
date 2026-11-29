@@ -81,7 +81,7 @@ class ReportCaseControllerIntegrationTest extends AbstractIntegrationTest {
     private static final Instant ORIGINAL = Instant.parse("2026-10-01T01:02:03Z");
     private static final List<String> SUMMARY = List.of("id", "targetType", "targetId", "reportCount", "latestReason", "createdAt", "targetPreview");
     private static final List<String> DETAIL = List.of("id", "status", "reportCount", "target", "reports", "handledBy", "handledAt", "decisionNote", "createdAt");
-    private static final List<String> POST_TARGET = List.of("kind", "id", "title", "content", "category", "status", "author");
+    private static final List<String> POST_TARGET = List.of("kind", "id", "title", "content", "category", "status", "author", "deleted");
     private static final List<String> COMMENT_TARGET = List.of("kind", "id", "content", "status", "author", "postId", "postTitle");
     private static final HttpClient HTTP = HttpClient.newHttpClient();
     private static final Pattern VERIFY_TOKEN = Pattern.compile("/verify-email\\?token=([A-Za-z0-9_-]+)");
@@ -594,7 +594,7 @@ class ReportCaseControllerIntegrationTest extends AbstractIntegrationTest {
         schema(schemas.path("ReportedPost"), POST_TARGET, POST_TARGET);
         schema(schemas.path("ReportedComment"), COMMENT_TARGET, COMMENT_TARGET);
         schema(schemas.path("ReportEntry"), List.of("reporter", "reason", "detail", "reportedAt"), List.of("reporter", "reason", "detail", "reportedAt"));
-        schema(schemas.path("ReportDecision"), List.of("decision", "note", "commentAction"), List.of("decision", "note"));
+        schema(schemas.path("ReportDecision"), List.of("decision", "note", "commentAction", "postAction"), List.of("decision", "note"));
         assertThat(schemas.has("ReportEntryResponse")).isFalse();
         JsonNode summary = schemas.path("ReportCaseSummary").path("properties");
         ref(summary.path("targetType"), "ReportTargetType");
@@ -652,7 +652,7 @@ class ReportCaseControllerIntegrationTest extends AbstractIntegrationTest {
         schema(schemas.path("UserRef"), List.of("id", "displayName"), List.of("id", "displayName"));
         integer64(schemas.path("UserRef").path("properties").path("id"));
         assertThat(types(schemas.path("UserRef").path("properties").path("displayName"))).containsExactlyInAnyOrder("string", "null");
-        assertThat(fields(schemas.path("ModerationPost").path("properties"))).containsExactlyInAnyOrder("id", "title", "content", "category", "status", "author", "reviewReason", "reviewedBy", "reviewedAt", "publishedAt", "createdAt", "updatedAt", "media");
+        assertThat(fields(schemas.path("ModerationPost").path("properties"))).containsExactlyInAnyOrder("id", "title", "content", "category", "status", "author", "reviewReason", "reviewedBy", "reviewedAt", "publishedAt", "createdAt", "updatedAt", "media", "deleted");
     }
 
     private JsonNode operation(JsonNode document, String path, String method, String operationId, String response, List<String> statuses) {

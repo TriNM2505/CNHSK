@@ -5,8 +5,8 @@ describe('report decision payloads', () => {
   it.each(['POST', 'COMMENT'] as const)('FR048_omits stale comment action when rejecting %s', (kind) => {
     expect(makeReportDecision(kind, 'REJECT', '  Giữ nguyên\n中文  ', 'DELETE')).toEqual({ decision: 'REJECT', note: 'Giữ nguyên\n中文' })
   })
-  it('FR048_omits any comment action for a post action', () => {
-    expect(makeReportDecision('POST', 'ACTION', 'Ẩn bài', 'HIDE')).toEqual({ decision: 'ACTION', note: 'Ẩn bài' })
+  it.each(['HIDE', 'DELETE'] as const)('FR089_sends the chosen %s as the post action, never a comment action', (postAction) => {
+    expect(makeReportDecision('POST', 'ACTION', 'Bài vi phạm', postAction)).toEqual({ decision: 'ACTION', note: 'Bài vi phạm', postAction })
   })
   it.each(['HIDE', 'DELETE'] as const)('FR048_requires an explicit %s action for a comment', (commentAction) => {
     expect(makeReportDecision('COMMENT', 'ACTION', '  Lý do  ', commentAction)).toEqual({ decision: 'ACTION', note: 'Lý do', commentAction })

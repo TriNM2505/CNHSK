@@ -39,6 +39,11 @@ export function rejectPost(id: number, body: RejectWrite): Promise<ModerationPos
   })
 }
 
+/** Moderators delete someone else's post; its pending report case closes with it. */
+export function deletePostAsModerator(id: number, body: RejectWrite): Promise<void> {
+  return apiRequest<void>(`/api/community/moderation/posts/${id}/delete`, { body, method: 'PATCH' })
+}
+
 export function listPendingReportCases(
   { page = 0, size = 20 }: PaginationParams = {},
   signal?: AbortSignal,

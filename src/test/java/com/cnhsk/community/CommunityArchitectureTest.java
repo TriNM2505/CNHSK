@@ -121,7 +121,7 @@ class CommunityArchitectureTest {
                     ? Set.of("countByAuthorIdAndCreatedAtGreaterThanEqual", "findByIdForUpdate",
                             "findPublished", "countPublished", "findOwned", "countOwned",
                             "countPending", "findPending", "findModerationAuthorId", "approvePending", "rejectPending",
-                            "hideForReport", "countByAuthorIdAndStatus", "findPublishedByFollowed",
+                            "hideForReport", "deleteByAuthor", "deleteByModerator", "countByAuthorIdAndStatus", "findPublishedByFollowed",
                             "countPublishedByFollowed", "findPinned")
                     : repository == CommentRepository.class ? Set.of("countVisibleByPostIds",
                             "countByAuthorIdAndCreatedAtAfter", "findOldestCreatedAtByAuthorIdAndCreatedAtAfter",
@@ -132,7 +132,7 @@ class CommunityArchitectureTest {
                             "findLikedPostIds", "insertUserFollow", "deleteUserFollow", "isFollowing", "countFollowers",
                             "countFollowing")
                     : repository == ModerationCaseRepository.class ? Set.of("upsertPendingReport",
-                            "countPending", "findPending", "closePending") : Set.of();
+                            "countPending", "findPending", "closePending", "closePendingForPost") : Set.of();
             Set<String> actualMethods = Arrays.stream(repository.getDeclaredMethods())
                     .map(Method::getName)
                     .collect(Collectors.toSet());

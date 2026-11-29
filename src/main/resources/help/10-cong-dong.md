@@ -16,6 +16,8 @@ Ai cũng xem được bài công khai. Đăng bài, bình luận, báo cáo cầ
 
 Theo dõi bài của mình trong Bài viết của tôi. Sửa bài của mình bằng Sửa bài; sửa bài đã duyệt thì bài tạm ẩn khỏi cộng đồng cho tới khi được duyệt lại. Bài bị từ chối hoặc bị ẩn sẽ ghi lý do khi có.
 
+Xoá bài của mình bằng Xoá bài (trên thẻ bài, trong trang bài hoặc trong Bài viết của tôi) → Xác nhận xoá bài. Bài biến mất khỏi cộng đồng và không khôi phục được trên web. Báo cáo đang chờ về bài đó vẫn được kiểm duyệt viên xem.
+
 ## Tương tác
 
 Mở một bài để đọc, Thích, Bình luận và Trả lời bình luận của người khác; phản hồi dài được gấp lại, bấm để xem hoặc Ẩn phản hồi. Có thể theo dõi tác giả bằng nút theo dõi cạnh tên. Thấy nội dung vi phạm thì bấm Báo cáo (bài hoặc bình luận) → chọn lý do → Gửi báo cáo. Bài đã đóng bình luận sẽ ghi rõ.
@@ -50,6 +52,8 @@ Mở Bảng xếp hạng. Có bảng theo chủ đề quiz và bảng theo trò 
 ## Câu hỏi thường gặp
 
 **Gửi bài xong chưa thấy công khai?** Bài cần kiểm duyệt viên duyệt. Kiểm tra trạng thái trong Bài viết của tôi.
+
+**Kiểm duyệt viên xoá bài thế nào?** Kiểm duyệt viên xem cộng đồng như mọi người (mục Cộng đồng trong menu kiểm duyệt). Ở mỗi bài có Xoá bài, nhập lý do rồi xác nhận; báo cáo đang chờ về bài đó được đóng cùng lúc. Trong Báo cáo vi phạm, chọn Xử lý nội dung rồi chọn Ẩn bài viết hoặc Xoá bài viết. Tác giả nhận thông báo kèm lý do.
 
 **Không bình luận được?** Đăng nhập và xác thực email (Hồ sơ → Xác thực ngay).
 

@@ -233,7 +233,7 @@ class ReportCaseServiceTest {
         assertThat(result.handledAt()).isEqualTo(ORIGINAL.plusSeconds(2));
         assertThat(result.decisionNote()).isEqualTo("Stored decision note");
         assertThat(result.target()).isEqualTo(new ReportedPost("POST", TARGET, "Original title", "Original content",
-                PostCategory.QUESTION, PostStatus.APPROVED, new UserRef(AUTHOR, "Author")));
+                PostCategory.QUESTION, PostStatus.APPROVED, new UserRef(AUTHOR, "Author"), false));
         assertThat(result.reports()).hasSize(2);
         assertThat(result.reports().get(0).reporter()).isEqualTo(new UserRef(11L, null));
         assertThat(result.reports().get(0).detail()).isNull();

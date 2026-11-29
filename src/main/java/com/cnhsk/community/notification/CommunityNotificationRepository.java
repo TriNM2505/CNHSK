@@ -21,15 +21,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class CommunityNotificationRepository {
     private static final String ITEMS = """
             WITH items AS (
-                SELECT 'post:' || p.id || ':' || p.status AS key,
-                       CASE p.status WHEN 'APPROVED' THEN 'POST_APPROVED'
-                                     WHEN 'REJECTED' THEN 'POST_REJECTED' ELSE 'POST_HIDDEN' END AS type,
+                SELECT 'post:' || p.id || ':' || CASE WHEN p.deleted_at IS NULL THEN p.status ELSE 'DELETED' END AS key,
+                       CASE WHEN p.deleted_at IS NOT NULL THEN 'POST_DELETED'
+                            WHEN p.status = 'APPROVED' THEN 'POST_APPROVED'
+                            WHEN p.status = 'REJECTED' THEN 'POST_REJECTED' ELSE 'POST_HIDDEN' END AS type,
                        p.reviewed_at AS at, CAST(NULL AS bigint) AS actor_id, 1 AS total,
                        p.id AS post_id, p.title AS post_title, CAST(NULL AS bigint) AS comment_id,
                        p.review_reason AS excerpt
                 FROM community.posts p
                 WHERE p.author_id = :me AND p.status IN ('APPROVED', 'REJECTED', 'HIDDEN')
                   AND p.reviewed_by IS NOT NULL AND p.reviewed_by <> :me AND p.reviewed_at >= :since
+                  AND (p.deleted_by IS NULL OR p.deleted_by <> :me)
                 UNION ALL
                 SELECT 'comment:' || c.id,
                        CASE WHEN parent.author_id = :me THEN 'REPLY' ELSE 'COMMENT' END,
@@ -38,7 +40,7 @@ public class CommunityNotificationRepository {
                 JOIN community.posts p ON p.id = c.post_id
                 LEFT JOIN community.comments parent ON parent.id = c.parent_id
                 WHERE c.status = 'VISIBLE' AND c.author_id <> :me AND c.created_at >= :since
-                  AND (parent.author_id = :me OR p.author_id = :me)
+                  AND (parent.author_id = :me OR p.author_id = :me) AND p.deleted_at IS NULL
                 UNION ALL
                 SELECT 'like:' || p.id, 'LIKE', MAX(r.created_at),
                        (array_agg(r.user_id ORDER BY r.created_at DESC))[1], CAST(COUNT(*) AS integer),
@@ -46,7 +48,7 @@ public class CommunityNotificationRepository {
                 FROM community.reactions r
                 JOIN community.posts p ON p.id = r.target_id
                 WHERE r.target_type = 'POST' AND r.kind = 'LIKE' AND p.author_id = :me AND r.user_id <> :me
-                  AND r.created_at >= :since
+                  AND r.created_at >= :since AND p.deleted_at IS NULL
                 GROUP BY p.id, p.title
                 UNION ALL
                 SELECT 'follow:' || r.user_id, 'FOLLOW', r.created_at, r.user_id, 1,

@@ -19,7 +19,7 @@ public final class NotificationViews {
     }
 
     /**
-     * One line in the bell. {@code type} is POST_APPROVED, POST_REJECTED, POST_HIDDEN, COMMENT, REPLY, LIKE or FOLLOW;
+     * One line in the bell. {@code type} is POST_APPROVED, POST_REJECTED, POST_HIDDEN, POST_DELETED, COMMENT, REPLY, LIKE or FOLLOW;
      * {@code total} is how many people liked the post for LIKE and 1 otherwise.
      */
     @Schema(name = "Notification")

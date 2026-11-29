@@ -12,4 +12,5 @@ public record ReportedPost(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String content,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, enumAsRef = true) PostCategory category,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, enumAsRef = true) PostStatus status,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UserRef author) implements ReportCaseDetail.Target { }
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UserRef author,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean deleted) implements ReportCaseDetail.Target { }

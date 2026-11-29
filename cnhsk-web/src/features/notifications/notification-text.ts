@@ -17,6 +17,8 @@ export function describeNotification(item: NotificationItem): { text: string; de
       }
     case 'POST_HIDDEN':
       return { detail: item.excerpt ?? undefined, text: `Bài viết ${quote(item.postTitle)} đã bị ẩn.`, to: '/community' }
+    case 'POST_DELETED':
+      return { detail: item.excerpt ?? undefined, text: `Bài viết ${quote(item.postTitle)} đã bị xoá.`, to: '/community' }
     case 'COMMENT':
       return { detail: item.excerpt ?? undefined, text: `${actor} đã bình luận bài ${quote(item.postTitle)}.`, to: post }
     case 'REPLY':

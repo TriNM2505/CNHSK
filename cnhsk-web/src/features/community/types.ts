@@ -153,6 +153,7 @@ export interface ModerationPost {
   createdAt: string
   updatedAt: string
   media?: MediaItem[]
+  deleted?: boolean
 }
 
 export interface RejectWrite {
@@ -184,6 +185,7 @@ export interface ReportedPost {
   category: PostCategory
   status: PostStatus
   author: UserRef
+  deleted?: boolean
 }
 
 export interface ReportedComment {
@@ -219,6 +221,8 @@ export interface ReportDecision {
   decision: 'ACTION' | 'REJECT'
   note: string
   commentAction?: 'HIDE' | 'DELETE'
+  /** Reported posts only; the server hides the post when it is left out. */
+  postAction?: 'HIDE' | 'DELETE'
 }
 
 export interface CommentModeration {

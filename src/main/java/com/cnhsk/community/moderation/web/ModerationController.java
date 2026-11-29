@@ -33,6 +33,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
@@ -127,6 +128,25 @@ public class ModerationController {
             @Parameter(schema = @Schema(type = "integer", format = "int64")) @PathVariable String id,
             @Valid @RequestBody RejectWrite request) {
         return service.rejectPost(postId(id), request);
+    }
+
+    @PatchMapping(value = "/posts/{id}/delete", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(operationId = "deletePostAsModerator", tags = "moderation")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Deleted", content = @Content),
+            @ApiResponse(responseCode = "401", description = "Error",
+                    content = @Content(schema = @Schema(ref = "#/components/schemas/ErrorResponse"))),
+            @ApiResponse(responseCode = "403", description = "Error",
+                    content = @Content(schema = @Schema(ref = "#/components/schemas/ErrorResponse"))),
+            @ApiResponse(responseCode = "404", description = "Error",
+                    content = @Content(schema = @Schema(ref = "#/components/schemas/ErrorResponse"))),
+            @ApiResponse(responseCode = "422", description = "Error",
+                    content = @Content(schema = @Schema(ref = "#/components/schemas/ErrorResponse")))})
+    public void deletePost(
+            @Parameter(schema = @Schema(type = "integer", format = "int64")) @PathVariable String id,
+            @Valid @RequestBody RejectWrite request) {
+        service.deletePost(postId(id), request);
     }
 
     @GetMapping("/reports")

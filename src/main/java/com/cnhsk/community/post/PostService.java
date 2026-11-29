@@ -97,6 +97,19 @@ public class PostService {
         return toOwnPost(saved, mediaRows.findByPostId(saved.getId()));
     }
 
+    /**
+     * The author takes their own post down; deleting it again changes nothing. Pending reports stay open, so deleting
+     * a reported post does not avoid moderation.
+     */
+    @Transactional
+    public void delete(long id) {
+        CurrentUser user = authApi.currentUser();
+        if (!user.roles().contains(RoleCode.LEARNER) && !user.roles().contains(RoleCode.MODERATOR)) throw forbidden();
+        long author = posts.findModerationAuthorId(id).orElseThrow(PostService::forbidden);
+        if (author != user.userId()) throw forbidden();
+        posts.deleteByAuthor(id, author, limits.snapshot().now());
+    }
+
     private static ApiException forbidden() {
         return new ApiException(ErrorCode.FORBIDDEN, HttpStatus.FORBIDDEN,
                 "Bạn không có quyền thực hiện thao tác này.", Map.of());

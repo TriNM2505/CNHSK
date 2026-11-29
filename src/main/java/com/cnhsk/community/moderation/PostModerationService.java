@@ -40,15 +40,18 @@ public class PostModerationService {
     private final Clock clock;
     private final AuditService audit;
     private final com.cnhsk.community.media.PostMediaRepository mediaRows;
+    private final ModerationCaseRepository cases;
 
     public PostModerationService(PostRepository posts, AuthApi auth, CommunityAuthors authors,
-            Clock clock, AuditService audit, com.cnhsk.community.media.PostMediaRepository mediaRows) {
+            Clock clock, AuditService audit, com.cnhsk.community.media.PostMediaRepository mediaRows,
+            ModerationCaseRepository cases) {
         this.posts = posts;
         this.auth = auth;
         this.authors = authors;
         this.clock = clock;
         this.audit = audit;
         this.mediaRows = mediaRows;
+        this.cases = cases;
     }
 
     @Transactional(readOnly = true)
@@ -83,6 +86,22 @@ public class PostModerationService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ModerationPost rejectPost(long id, RejectWrite request) {
         return decide(id, false, request.reason());
+    }
+
+    /** Deletes someone else's post and closes its pending report case; deleting it again changes nothing. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void deletePost(long id, RejectWrite request) {
+        long moderator = moderatorId();
+        long author = posts.findModerationAuthorId(id).orElseThrow(PostModerationService::notFound);
+        if (author == moderator) throw selfModeration();
+        Instant deletedAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
+        // The case is locked before the post, the same order as a report decision.
+        int closed = cases.closePendingForPost(id, moderator, deletedAt, request.reason());
+        int deleted = posts.deleteByModerator(id, moderator, deletedAt, request.reason());
+        if (deleted + closed > 0) {
+            audit.recordDetail(moderator, "COMMUNITY_POST_DELETE", "POST", id,
+                    Map.of("reason", request.reason(), "closedCases", closed));
+        }
     }
 
     private ModerationPost decide(long id, boolean approve, String reason) {
@@ -120,7 +139,7 @@ public class PostModerationService {
                 post.getStatus(), userRef(resolved, post.getAuthorId()), post.getReviewReason(),
                 post.getReviewedBy() == null ? null : userRef(resolved, post.getReviewedBy()),
                 post.getReviewedAt(), post.getPublishedAt(), post.getCreatedAt(), post.getUpdatedAt(),
-                mediaRows.findByPostId(post.getId()));
+                mediaRows.findByPostId(post.getId()), post.isDeleted());
     }
 
     private long moderatorId() {

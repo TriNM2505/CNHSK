@@ -22,11 +22,18 @@ import org.springframework.http.HttpStatus;
 public record ReportDecision(
         @NotNull @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Decision decision,
         @NotNull @Schema(requiredMode = Schema.RequiredMode.REQUIRED, minLength = 1, maxLength = 1_000) String note,
-        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) CommentAction commentAction) {
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) CommentAction commentAction,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) PostAction postAction) {
     public ReportDecision { if (note != null) note = note.strip(); }
+
+    /** A decision that leaves the post action out, which hides a reported post. */
+    public ReportDecision(Decision decision, String note, CommentAction commentAction) {
+        this(decision, note, commentAction, null);
+    }
 
     public enum Decision { ACTION, REJECT }
     public enum CommentAction { HIDE, DELETE }
+    public enum PostAction { HIDE, DELETE }
 
     @AssertTrue(message = "Ghi chú phải có từ 1 đến 1000 ký tự.")
     @JsonIgnore
@@ -51,13 +58,16 @@ public record ReportDecision(
             JsonNode decision = body.path("decision");
             JsonNode note = body.path("note");
             JsonNode action = body.path("commentAction");
+            JsonNode postAction = body.path("postAction");
             if ((!decision.isMissingNode() && !decision.isNull() && !decision.isTextual())
                     || (!note.isMissingNode() && !note.isNull() && !note.isTextual())
-                    || (!action.isMissingNode() && !action.isTextual())) return invalid(context);
+                    || (!action.isMissingNode() && !action.isTextual())
+                    || (!postAction.isMissingNode() && !postAction.isTextual())) return invalid(context);
             try {
                 return new ReportDecision(decision.isMissingNode() || decision.isNull() ? null : Decision.valueOf(decision.textValue()),
                         note.isMissingNode() || note.isNull() ? null : note.textValue(),
-                        action.isMissingNode() ? null : CommentAction.valueOf(action.textValue()));
+                        action.isMissingNode() ? null : CommentAction.valueOf(action.textValue()),
+                        postAction.isMissingNode() ? null : PostAction.valueOf(postAction.textValue()));
             } catch (IllegalArgumentException exception) {
                 return invalid(context);
             }

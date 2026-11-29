@@ -8,7 +8,7 @@
 
 | Trường | Giá trị |
 |---|---|
-| **Version** | 1.1.0 — phụ lục §16 hồ sơ cộng đồng + theo dõi (SCR-042, UC-074) + báo cáo bộ thẻ công khai (§16.5) |
+| **Version** | 1.3.0 — xoá bài: tác giả tự xoá, kiểm duyệt viên xoá trên cộng đồng và từ báo cáo, kiểm duyệt viên có mục Cộng đồng (§18, leader chốt 2026-11-29) · 1.1.0 — phụ lục §16 hồ sơ cộng đồng + theo dõi (SCR-042, UC-074) + báo cáo bộ thẻ công khai (§16.5) |
 | **Status** | APPROVED — hợp đồng API đã duyệt, được code |
 | **Approved by** | Leader (2026-10-29; phụ lục v1.1 2026-11-14) |
 | **Locked on** | 2026-10-29 — đổi hợp đồng phải sửa OpenAPI + spec trước, leader duyệt lại |
@@ -36,7 +36,7 @@
 | Xử lý báo cáo gộp theo nội dung (UC-078) | Treo/khoá tài khoản (UC-077 A2, UC-078 A3) — `AuthApi` chưa có hàm; thêm sau khi leader duyệt |
 | Ẩn / xoá / khôi phục bình luận (UC-079) | Ẩn cả nhánh bình luận (UC-079 A1) |
 | | Khoá bình luận của bài: cột `comments_locked` có sẵn nhưng spec này không có thao tác đặt cờ, luôn `false` |
-| | Tác giả tự xoá bài — `posts.status` không có `DELETED`; cần migration, để sau |
+| | ~~Tác giả tự xoá bài~~ — làm ở §18 (v1.3) |
 | | Thông báo cho tác giả/người báo cáo — chưa có hệ thống thông báo; tác giả xem trạng thái ở "Bài viết của tôi" |
 | | Ảnh đại diện tác giả — `AuthApi.displayNames` chỉ trả tên |
 | | Tìm kiếm theo từ khoá (SCR-039 open issue) |
@@ -641,6 +641,25 @@ Leader chốt 2026-11-14 (014 Q7): bộ thẻ công khai ngay khi chia sẻ, vi 
 | AT-65 | FR-076 (FE) | Vitest: hồ sơ bộ thẻ hiện nhãn và thẻ dạng text; không có lựa chọn ẩn/xoá bình luận |
 
 ---
+
+## 18 · Phụ lục v1.3 — Xoá bài viết
+
+Leader chốt 2026-11-29: tác giả tự xoá bài; kiểm duyệt viên xoá bài trên cộng đồng và từ hồ sơ báo cáo, và có mục Cộng đồng trong menu. Hợp đồng ở `contracts/openapi-community-v1-2.yaml` (2 operation mới) và `ReportDecision.postAction` ở file gốc. Migration V22: `posts.deleted_at`, `posts.deleted_by`, ràng buộc bài đã xoá luôn `HIDDEN`.
+
+| Mã | Yêu cầu |
+|---|---|
+| **FR-087** | `DELETE /api/community/posts/{id}` (role `LEARNER` hoặc `MODERATOR`) SHALL cho **tác giả** xoá mềm bài ở mọi trạng thái: `status='HIDDEN'`, `deleted_at`, `deleted_by = tác giả`, bỏ ghim; giữ cột duyệt cũ; **204**, gọi lại vẫn 204. Không phải tác giả hoặc không có bài → **403**. Hồ sơ báo cáo đang chờ **giữ nguyên** để không né kiểm duyệt. Bài đã xoá không còn ở `/mine`, chi tiết công khai và thông báo thích/bình luận |
+| **FR-088** | `PATCH /api/community/moderation/posts/{id}/delete` `{reason}` (role `MODERATOR`, lý do 1–1 000 ký tự) SHALL xoá mềm bài của người khác (`deleted_by`, `reviewed_by`, `review_reason = reason`), đóng hồ sơ báo cáo bài đang chờ thành `ACTIONED` với cùng lý do, ghi `audit_logs` `COMMUNITY_POST_DELETE`; **204**, gọi lại không đổi gì. Bài của mình → **403** `SELF_MODERATION` (dùng FR-087); không có → **404** |
+| **FR-089** | FR-048: hồ sơ bài với `decision = ACTION` nhận thêm `postAction` ∈ `HIDE`·`DELETE` (vắng = `HIDE`, như cũ); `DELETE` xoá mềm như FR-088, kể cả bài đã ẩn trước đó. `postAction` với `REJECT` hoặc hồ sơ bình luận → **422**. `ReportedPost`, `ModerationPost` có thêm `deleted` |
+| **FR-090** | Thông báo: bài bị người khác xoá → `POST_DELETED` kèm lý do; tự xoá không báo |
+| **FR-091** | FE: nút Xoá bài cho tác giả (thẻ bảng tin, SCR-040, Bài viết của tôi) và cho `MODERATOR` (mọi thẻ, SCR-040, SCR-061 — có ô lý do); xác nhận trong trang. SCR-063: chọn Ẩn/Xoá bài viết. Menu `MODERATOR` có mục Cộng đồng `/community`; kiểm duyệt viên không có `LEARNER` bấm ô đăng bài thì sang SCR-080 |
+
+| # | FR | G / W / T |
+|---|---|---|
+| AT-73 | FR-087 | W tác giả xoá 2 lần · T 204 cả hai, bài `HIDDEN` + `deleted_by`, rời công khai và `/mine`, hồ sơ báo cáo vẫn `PENDING`; người khác · T 403 |
+| AT-74 | FR-088 | W `MODERATOR` xoá kèm lý do · T hồ sơ `ACTIONED`, 1 dòng audit; lý do rỗng · T 422; bài của mình · T 403 `SELF_MODERATION` |
+| AT-75 | FR-089 | `ACTION` không `postAction` · T chỉ ẩn; sau đó `postAction=DELETE` · T `deleted=true`; `REJECT` + `postAction` · T 422 |
+| AT-76 | FR-090, FR-091 | Bị xoá bởi người khác · T 1 thông báo `POST_DELETED`; Vitest: nút chỉ hiện cho tác giả/`MODERATOR`, lý do bắt buộc với `MODERATOR`, menu có Cộng đồng |
 
 ## 17 · Phụ lục v1.2 — Bài của kiểm duyệt viên, ghim, ảnh/video, bảng tin theo dõi, thông báo
 

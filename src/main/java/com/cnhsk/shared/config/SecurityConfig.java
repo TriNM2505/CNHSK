@@ -140,6 +140,9 @@ public class SecurityConfig {
                     // Moderators attach files to their own posts too, so they sign uploads without LEARNER.
                     authorize.requestMatchers(HttpMethod.POST, "/api/community/media/signature")
                             .hasAnyRole("LEARNER", "MODERATOR");
+                    // Moderators write posts without LEARNER and may delete their own; the service checks the author.
+                    authorize.requestMatchers(HttpMethod.DELETE, "/api/community/posts/{id}")
+                            .hasAnyRole("LEARNER", "MODERATOR");
                     authorize.requestMatchers("/api/community/**").hasRole("LEARNER");
                     authorize.requestMatchers("/api/notes", "/api/notes/**").hasRole("LEARNER");
                     authorize.requestMatchers("/api/flashcard-decks", "/api/flashcard-decks/**").hasRole("LEARNER");

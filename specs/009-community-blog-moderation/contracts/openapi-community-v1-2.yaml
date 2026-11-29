@@ -127,6 +127,11 @@ components:
         media:
           type: array
           items: { $ref: '#/components/schemas/MediaItem' }
+    DeletePostWrite:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 1000 }
     PinWrite:
       type: object
       required: [pinnedUntil]
@@ -164,7 +169,7 @@ components:
         type:
           type: string
           description: >
-            POST_APPROVED, POST_REJECTED, POST_HIDDEN, COMMENT, REPLY, LIKE, FOLLOW, CONTEST_OPEN,
+            POST_APPROVED, POST_REJECTED, POST_HIDDEN, POST_DELETED, COMMENT, REPLY, LIKE, FOLLOW, CONTEST_OPEN,
             CONTEST_RESULTS_READY, CONTEST_FINISHED và các sự kiện học tập (GRADED, GRADING_EXPIRED, AI_REVIEWED,
             IMPORT_DONE, IMPORT_FAILED, AI_GENERATE_DONE, AI_GENERATE_FAILED, PAYOUT)
         at: { type: string, format: date-time }
@@ -230,6 +235,33 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+  /api/community/moderation/posts/{id}/delete:
+    patch:
+      operationId: deletePostAsModerator
+      tags: [moderation]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeletePostWrite' }
+      responses:
+        '204': { description: Đã xoá mềm và đóng hồ sơ báo cáo đang chờ của bài }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/community/posts/{id}:
+    delete:
+      operationId: deletePost
+      tags: [posts]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': { description: 'Tác giả đã xoá bài của mình, gọi lại vẫn 204' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
   /api/public/community/posts/pinned:
     get:
       operationId: listPinnedPosts

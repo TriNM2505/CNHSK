@@ -25,7 +25,8 @@ public record ModerationPost(
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, types = {"string", "null"}, format = "date-time") Instant publishedAt,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant createdAt,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant updatedAt,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<MediaItem> media) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<MediaItem> media,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean deleted) {
 
     public ModerationPost {
         media = media == null ? List.of() : List.copyOf(media);

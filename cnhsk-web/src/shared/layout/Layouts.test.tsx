@@ -541,8 +541,9 @@ describe('AdminLayout', () => {
     const desktop = screen.getByRole('navigation', { name: 'Quản trị' })
     const mobile = screen.getByRole('navigation', { name: 'Quản trị trên thiết bị di động' })
     for (const navigation of [desktop, mobile]) {
-      // Pending posts, posting a community notice, reports.
-      expect(within(navigation).getAllByRole('link')).toHaveLength(3)
+      // Pending posts, posting a community notice, reports, the community itself.
+      expect(within(navigation).getAllByRole('link')).toHaveLength(4)
+      expect(within(navigation).getByRole('link', { name: 'Cộng đồng' })).toHaveAttribute('href', '/community')
       expect(within(navigation).getByRole('link', { name: 'Bài chờ duyệt' })).toHaveAttribute(
         'href',
         '/moderation/posts',
@@ -598,7 +599,7 @@ describe('AdminLayout', () => {
     })
     for (const name of ['Quản trị', 'Quản trị trên thiết bị di động']) {
       const navigation = screen.getByRole('navigation', { name })
-      expect(within(navigation).getAllByRole('link')).toHaveLength(16)
+      expect(within(navigation).getAllByRole('link')).toHaveLength(17)
       // Content editors take the second AI review step, so CONTENT_EDITOR gets AI review too.
       for (const label of [
         'Duyệt câu hỏi AI',

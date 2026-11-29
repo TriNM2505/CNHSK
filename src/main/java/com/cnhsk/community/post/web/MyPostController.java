@@ -220,12 +220,25 @@ public class MyPostController {
         return service.update(id, request);
     }
 
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(operationId = "deletePost", tags = "posts", summary = "Tác giả xoá bài của mình, idempotent")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Đã xoá", content = @Content),
+            @ApiResponse(responseCode = "401", description = "Chưa xác thực",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Không phải tác giả",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))})
+    public void delete(@PathVariable("id") long id) {
+        service.delete(id);
+    }
+
     @Hidden
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<Map<String, Object>> invalidRequest(Exception exception, HttpServletRequest request) {
         if (exception instanceof MethodArgumentTypeMismatchException mismatch) {
             String method = mismatch.getParameter().getExecutable().getName();
-            if ("getMyPost".equals(method)) {
+            if ("getMyPost".equals(method) || "delete".equals(method)) {
                 return errors.handleApiException(new ApiException(ErrorCode.FORBIDDEN, HttpStatus.FORBIDDEN,
                         "Bạn không có quyền thực hiện thao tác này.", Map.of()), request);
             }

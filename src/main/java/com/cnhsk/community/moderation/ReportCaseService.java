@@ -121,6 +121,10 @@ public class ReportCaseService {
         if ((action && comment) != (request.commentAction() != null)) {
             throw validation("commentAction", "Thao tác bình luận không phù hợp với hồ sơ.");
         }
+        if (request.postAction() != null && (!action || comment)) {
+            throw validation("postAction", "Thao tác bài viết không phù hợp với hồ sơ.");
+        }
+        boolean deletePost = request.postAction() == ReportDecision.PostAction.DELETE;
         Instant handledAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
         int closed = cases.closePending(id, action ? "ACTIONED" : "REJECTED", moderator, handledAt, request.note());
         if (closed == 0) {
@@ -133,12 +137,16 @@ public class ReportCaseService {
                     ? comments.moderateForReport(item.getTargetId(),
                             request.commentAction() == ReportDecision.CommentAction.HIDE ? "HIDDEN" : "DELETED",
                             moderator, request.note())
+                    : deletePost ? posts.deleteByModerator(item.getTargetId(), moderator, handledAt, request.note())
                     : posts.hideForReport(item.getTargetId(), moderator, handledAt, request.note());
             if (affected < 0 || affected > 1) throw new IllegalStateException("Report decision affected invalid targets");
         }
         Map<String, Object> auditDetail = action && comment
                 ? Map.of("targetType", item.getTargetType().name(), "targetId", item.getTargetId(),
                         "commentAction", request.commentAction().name())
+                : deletePost
+                ? Map.of("targetType", item.getTargetType().name(), "targetId", item.getTargetId(),
+                        "postAction", request.postAction().name())
                 : Map.of("targetType", item.getTargetType().name(), "targetId", item.getTargetId());
         audit.recordDetail(moderator, action ? "COMMUNITY_REPORT_ACTION" : "COMMUNITY_REPORT_REJECT",
                 "REPORT_CASE", id, auditDetail);
@@ -154,7 +162,8 @@ public class ReportCaseService {
         Map<Long, UserRef> resolved = authors.resolve(ids);
         ReportCaseDetail.Target content = target.post() != null
                 ? new ReportedPost("POST", target.post().getId(), target.post().getTitle(), target.post().getContent(),
-                        target.post().getCategory(), target.post().getStatus(), userRef(resolved, target.authorId()))
+                        target.post().getCategory(), target.post().getStatus(), userRef(resolved, target.authorId()),
+                        target.post().isDeleted())
                 : new ReportedComment("COMMENT", target.comment().getId(), target.comment().getContent(),
                         target.comment().getStatus(), userRef(resolved, target.authorId()),
                         target.comment().getPostId(), target.parent().getTitle());

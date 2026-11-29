@@ -81,6 +81,23 @@ class CommunityNotificationRepositoryIntegrationTest extends AbstractIntegration
     }
 
     @Test
+    void aPostDeletedByAModeratorIsReportedOnceAndOneIDeletedIsNot() {
+        long removed = post(me, "Bị xoá", "APPROVED", moderator, NOW.minusSeconds(600));
+        long mine = post(me, "Tự xoá", "APPROVED", moderator, NOW.minusSeconds(600));
+        for (long id : new long[] {removed, mine}) {
+            comment(id, null, an, "Bình luận", "VISIBLE", NOW.minusSeconds(500));
+            like(an, id, NOW.minusSeconds(400));
+        }
+        jdbc.update("UPDATE community.posts SET status='HIDDEN',deleted_at=now(),deleted_by=? WHERE id=?", moderator, removed);
+        jdbc.update("UPDATE community.posts SET status='HIDDEN',deleted_at=now(),deleted_by=? WHERE id=?", me, mine);
+
+        assertThat(repository.recent(me, SINCE, 50)).singleElement().satisfies(item -> {
+            assertThat(item.type()).isEqualTo("POST_DELETED");
+            assertThat(item.key()).isEqualTo("post:" + removed + ":DELETED");
+        });
+    }
+
+    @Test
     void countsOnlyItemsAfterTheSeenMarkerAndLimitsTheList() {
         long mine = post(me, "Bài của tôi", "APPROVED", moderator, NOW.minusSeconds(1000));
         for (int i = 0; i < 5; i++) comment(mine, null, an, "Bình luận " + i, "VISIBLE", NOW.minusSeconds(900 - i * 100L));

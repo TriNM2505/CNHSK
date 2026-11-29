@@ -23,7 +23,7 @@ import type { PinnedPost, PostCategory, PostStatus, PostSummary } from '../types
 const HOT_QUESTION_COUNT = 6
 
 const PAGE_SIZE = 20
-type SuccessFlash = { communityPostSuccess?: 'draftSaved' | 'submitted' }
+type SuccessFlash = { communityPostSuccess?: 'deleted' | 'draftSaved' | 'submitted' }
 
 function useSuccessFlash() {
   const location = useLocation()
@@ -36,7 +36,8 @@ function useSuccessFlash() {
     if (!flash || consumed.current === location.key) return
     consumed.current = location.key
     showToast({
-      message: flash === 'draftSaved' ? 'Đã lưu bản nháp' : 'Bài đã gửi, chờ duyệt',
+      message:
+        flash === 'deleted' ? 'Đã xoá bài viết' : flash === 'draftSaved' ? 'Đã lưu bản nháp' : 'Bài đã gửi, chờ duyệt',
       tone: 'success',
     })
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
@@ -47,7 +48,10 @@ type FeedProps = {
   aside: ReactNode
   onUnpin?: (id: number) => void
   pinned: readonly PinnedPost[]
+  currentUserId?: number
   currentUserName?: string
+  isModerator: boolean
+  onDeleted: () => void
   hotQuestions: readonly PostSummary[]
   category: PostCategory | ''
   isLearner: boolean
@@ -78,7 +82,7 @@ function PublicFeed(props: FeedProps) {
     { isEmpty: (result) => result.items.length === 0 },
   )
   const likedIds = useLikedIds([...props.pinned, ...(query.data?.items ?? [])].map((post) => post.id), isLearner)
-  return <CommunityPostListView likedIds={likedIds} aside={aside} currentUserName={currentUserName} hotQuestions={hotQuestions} onUnpin={props.onUnpin} pinned={props.pinned} categories={FEED_CATEGORIES} category={category} data={query.data} error={query.error?.message} isLearner={isLearner} mode="public" onCategoryChange={onCategoryChange} onPageChange={onPageChange} onRetry={query.reload} onStatusChange={onStatusChange} onTabChange={onTabChange} onWrite={onWrite} page={page} size={PAGE_SIZE} state={query.state} status={status} />
+  return <CommunityPostListView currentUserId={props.currentUserId} isModerator={props.isModerator} onDeleted={props.onDeleted} likedIds={likedIds} aside={aside} currentUserName={currentUserName} hotQuestions={hotQuestions} onUnpin={props.onUnpin} pinned={props.pinned} categories={FEED_CATEGORIES} category={category} data={query.data} error={query.error?.message} isLearner={isLearner} mode="public" onCategoryChange={onCategoryChange} onPageChange={onPageChange} onRetry={query.reload} onStatusChange={onStatusChange} onTabChange={onTabChange} onWrite={onWrite} page={page} size={PAGE_SIZE} state={query.state} status={status} />
 }
 
 function FollowingFeed(props: FeedProps) {
@@ -89,7 +93,7 @@ function FollowingFeed(props: FeedProps) {
     { isEmpty: (result) => result.items.length === 0 },
   )
   const likedIds = useLikedIds((query.data?.items ?? []).map((post) => post.id), isLearner)
-  return <CommunityPostListView likedIds={likedIds} aside={aside} currentUserName={currentUserName} hotQuestions={hotQuestions} categories={FEED_CATEGORIES} category={category} data={query.data} error={query.error?.message} isLearner={isLearner} mode="following" onCategoryChange={onCategoryChange} onPageChange={onPageChange} onRetry={query.reload} onStatusChange={onStatusChange} onTabChange={onTabChange} onWrite={onWrite} page={page} size={PAGE_SIZE} state={query.state} status={status} />
+  return <CommunityPostListView currentUserId={props.currentUserId} isModerator={props.isModerator} onDeleted={props.onDeleted} likedIds={likedIds} aside={aside} currentUserName={currentUserName} hotQuestions={hotQuestions} categories={FEED_CATEGORIES} category={category} data={query.data} error={query.error?.message} isLearner={isLearner} mode="following" onCategoryChange={onCategoryChange} onPageChange={onPageChange} onRetry={query.reload} onStatusChange={onStatusChange} onTabChange={onTabChange} onWrite={onWrite} page={page} size={PAGE_SIZE} state={query.state} status={status} />
 }
 
 function MineFeed(props: FeedProps) {
@@ -99,7 +103,7 @@ function MineFeed(props: FeedProps) {
     [status, page],
     { isEmpty: (result) => result.items.length === 0 },
   )
-  return <CommunityPostListView aside={aside} currentUserName={currentUserName} hotQuestions={hotQuestions} categories={FEED_CATEGORIES} category={category} data={query.data} error={query.error?.message} isLearner={isLearner} onCategoryChange={onCategoryChange} onPageChange={onPageChange} onRetry={query.reload} onStatusChange={onStatusChange} onTabChange={onTabChange} onWrite={onWrite} page={page} size={PAGE_SIZE} state={query.state} status={status} mode="mine" />
+  return <CommunityPostListView onDeleted={props.onDeleted} aside={aside} currentUserName={currentUserName} hotQuestions={hotQuestions} categories={FEED_CATEGORIES} category={category} data={query.data} error={query.error?.message} isLearner={isLearner} onCategoryChange={onCategoryChange} onPageChange={onPageChange} onRetry={query.reload} onStatusChange={onStatusChange} onTabChange={onTabChange} onWrite={onWrite} page={page} size={PAGE_SIZE} state={query.state} status={status} mode="mine" />
 }
 
 function CommunityPostListContent() {
@@ -165,7 +169,15 @@ function CommunityPostListContent() {
   }, [authStatus, isLearner, searchParams, setSearchParams])
 
   // Learners write in a dialog over the feed and stay where they are; guests are sent to sign in.
-  const onWrite = () => (isLearner ? setComposing(true) : navigate('/login?redirect=%2Fcommunity'))
+  // Moderators without the learner role publish from their own composer.
+  const onWrite = () =>
+    isLearner ? setComposing(true) : navigate(isModerator ? '/moderation/posts/new' : '/login?redirect=%2Fcommunity')
+  const onDeleted = () => {
+    showToast({ message: 'Đã xoá bài viết', tone: 'success' })
+    pinned.reload()
+    questions.reload()
+    setFeedVersion((value) => value + 1)
+  }
   const onPosted = (submitted: boolean) => {
     setComposing(false)
     showToast({ message: submitted ? 'Bài đã gửi, chờ duyệt' : 'Đã lưu bản nháp', tone: 'success' })
@@ -200,7 +212,10 @@ function CommunityPostListContent() {
         state={ranking.state}
       />
     ),
+    currentUserId: user?.id,
     currentUserName: user?.displayName,
+    isModerator,
+    onDeleted,
     onUnpin: isModerator ? (id) => void onUnpin(id) : undefined,
     pinned: pinned.data ?? [],
     hotQuestions,

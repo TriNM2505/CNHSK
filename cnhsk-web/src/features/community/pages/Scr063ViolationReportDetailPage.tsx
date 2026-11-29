@@ -19,7 +19,7 @@ function ReportCaseController({ id, userId, queuePath }: { id: number; userId: n
   const navigate = useNavigate()
   const draft = useModeratorDraft(userId, 'SCR-063', id, 'note')
   const [decision, setDecision] = useState<ReportDecision['decision'] | ''>('')
-  const [commentAction, setCommentAction] = useState<NonNullable<ReportDecision['commentAction']> | ''>('')
+  const [contentAction, setContentAction] = useState<NonNullable<ReportDecision['postAction']> | ''>('')
   const [confirming, setConfirming] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
   const [error, setError] = useState<unknown>()
@@ -40,7 +40,7 @@ function ReportCaseController({ id, userId, queuePath }: { id: number; userId: n
   const allowed = Boolean(reportCase && reportCase.status === 'PENDING' && reportCase.target.author?.id !== userId && !locked)
   const submit = (body: ReportDecision) => {
     if (!allowed || !reportCase || !confirming || action.busy) return
-    const currentBody = makeReportDecision(reportCase.target.kind, decision, draft.text, commentAction)
+    const currentBody = makeReportDecision(reportCase.target.kind, decision, draft.text, contentAction)
     if (!currentBody || JSON.stringify(currentBody) !== JSON.stringify(body)) return
     setError(undefined)
     action.run(() => decideReportCase(id, currentBody), () => {
@@ -60,7 +60,7 @@ function ReportCaseController({ id, userId, queuePath }: { id: number; userId: n
       <ReportCaseDetailView reportCase={reportCase} />
       {reportCase.status === 'PENDING' && reportCase.target.author?.id === userId ? <p role="status">Không thể xử lý báo cáo về nội dung của chính mình.</p> : null}
       {locked ? <p role="status">{conflict ? 'Hồ sơ đã bị khoá quyết định. Đang xác minh kết quả xử lý từ máy chủ.' : 'Máy chủ không cho phép bạn xử lý hồ sơ này.'}</p> : null}
-      {allowed ? <ReportDecisionForm targetKind={reportCase.target.kind} note={draft.text} onNoteChange={draft.setText} decision={decision} onDecisionChange={setDecision} commentAction={commentAction} onCommentActionChange={setCommentAction} confirming={confirming} onConfirmingChange={setConfirming} disabled={action.busy} error={error} onSubmit={submit} onCancel={() => { draft.clear(); navigate(queuePath) }} /> : null}
+      {allowed ? <ReportDecisionForm targetKind={reportCase.target.kind} note={draft.text} onNoteChange={draft.setText} decision={decision} onDecisionChange={setDecision} contentAction={contentAction} onContentActionChange={setContentAction} confirming={confirming} onConfirmingChange={setConfirming} disabled={action.busy} error={error} onSubmit={submit} onCancel={() => { draft.clear(); navigate(queuePath) }} /> : null}
       {reportCase.target.kind === 'COMMENT' ? <section aria-label="Kiểm duyệt bình luận độc lập">
         <Button variant="outline" disabled={action.busy} onClick={() => setPanelOpen((value) => !value)}>{panelOpen ? 'Đóng kiểm duyệt bình luận' : 'Kiểm duyệt bình luận'}</Button>
         {panelOpen ? <ReportTargetModeration target={reportCase.target} userId={userId} caseId={id} onChanged={refresh} /> : null}

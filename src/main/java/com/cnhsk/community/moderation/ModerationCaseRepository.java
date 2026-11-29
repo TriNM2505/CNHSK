@@ -37,4 +37,14 @@ public interface ModerationCaseRepository extends JpaRepository<ModerationCase, 
     int closePending(@Param("id") long id, @Param("status") String status,
             @Param("moderatorId") long moderatorId, @Param("handledAt") Instant handledAt,
             @Param("note") String note);
+
+    /** Closes the pending case about a post a moderator deletes outside the report queue. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            UPDATE community.moderation_cases
+            SET status = 'ACTIONED', handled_by = :moderatorId, handled_at = :handledAt, decision_note = :note
+            WHERE target_type = 'POST' AND target_id = :postId AND status = 'PENDING'
+            """, nativeQuery = true)
+    int closePendingForPost(@Param("postId") long postId, @Param("moderatorId") long moderatorId,
+            @Param("handledAt") Instant handledAt, @Param("note") String note);
 }

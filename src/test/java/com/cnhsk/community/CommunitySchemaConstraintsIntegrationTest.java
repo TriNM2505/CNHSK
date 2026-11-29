@@ -105,8 +105,8 @@ class CommunitySchemaConstraintsIntegrationTest extends AbstractIntegrationTest 
                 """)).containsExactly(
                 Map.of("table_name", "comments", "columns", 11L),
                 Map.of("table_name", "moderation_cases", "columns", 11L),
-                // posts gained pinned_until and contest_id (V12) and comments_close_at (V14).
-                Map.of("table_name", "posts", "columns", 16L),
+                // posts gained pinned_until and contest_id (V12), comments_close_at (V14), deleted_at and deleted_by (V22).
+                Map.of("table_name", "posts", "columns", 18L),
                 Map.of("table_name", "reactions", "columns", 5L));
         assertThat(jdbc.queryForList("""
                 SELECT table_name FROM information_schema.columns

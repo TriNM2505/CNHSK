@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError, useApiQuery } from '@/shared/api'
 import { Button } from '@/shared/ui/Button'
 import { approvePost, getModerationPost, rejectPost } from '../api/moderation'
+import { DeletePostButton } from '../components/DeletePostButton'
 import { InteractionError } from '../components/InteractionError'
 import { ModeratorSession } from '../components/ModeratorSession'
 import { useModeratorAction } from '../use-moderator-action'
@@ -47,7 +48,8 @@ function PostDetail({ id, userId, queuePath }: { id: number; userId: number; que
     <p className="mt-3 text-body-sm text-ink-secondary">Chi tiết kiểm duyệt bài viết</p>
     {query.state === 'error' ? <>{query.error?.status === 404 ? <h1>Không tìm thấy bài viết</h1> : null}<InteractionError error={query.error} /><Button onClick={refresh}>Thử lại bài viết</Button></> : !post ? <p role="status">Đang tải bài viết…</p> : <>
       <PostModerationDetailView post={post} />
-      {post.author.id === userId ? <p role="status">Bạn không thể kiểm duyệt bài viết của chính mình.</p> : post.status !== 'PENDING' ? <p role="status">Bài viết không còn chờ duyệt. Chỉ có thể xem thông tin kiểm duyệt.</p> : null}
+      {post.publishedAt && !post.deleted ? <DeletePostButton own={post.author.id === userId} postId={post.id} onDeleted={refresh} /> : null}
+      {post.deleted ? <p role="status">Bài viết đã bị xoá. Chỉ có thể xem thông tin kiểm duyệt.</p> : post.author.id === userId ? <p role="status">Bạn không thể kiểm duyệt bài viết của chính mình.</p> : post.status !== 'PENDING' ? <p role="status">Bài viết không còn chờ duyệt. Chỉ có thể xem thông tin kiểm duyệt.</p> : null}
       <Button disabled={action.busy} variant="outline" onClick={refresh}>Tải lại bài viết</Button>
     </>}
     <div hidden={!canReview}>

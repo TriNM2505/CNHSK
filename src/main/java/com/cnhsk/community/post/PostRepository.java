@@ -16,13 +16,13 @@ import org.springframework.data.repository.query.Param;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
 
-    @Query("select p from Post p where p.authorId = :authorId "
+    @Query("select p from Post p where p.authorId = :authorId and p.deletedAt is null "
             + "and (:id is null or p.id = :id) and (:status is null or p.status = :status) "
             + "order by p.updatedAt desc, p.id desc")
     List<Post> findOwned(@Param("authorId") long authorId, @Param("id") Long id,
             @Param("status") PostStatus status, Pageable pageable);
 
-    @Query("select count(p) from Post p where p.authorId = :authorId "
+    @Query("select count(p) from Post p where p.authorId = :authorId and p.deletedAt is null "
             + "and (:status is null or p.status = :status)")
     long countOwned(@Param("authorId") long authorId, @Param("status") PostStatus status);
 
@@ -99,4 +99,24 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             """, nativeQuery = true)
     int hideForReport(@Param("id") long id, @Param("moderatorId") long moderatorId,
             @Param("reviewedAt") Instant reviewedAt, @Param("note") String note);
+
+    /** Keeps the review columns, so an earlier moderation decision is not lost. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            UPDATE community.posts
+            SET status = 'HIDDEN', pinned_until = NULL, deleted_at = :deletedAt, deleted_by = :authorId
+            WHERE id = :id AND author_id = :authorId AND deleted_at IS NULL
+            """, nativeQuery = true)
+    int deleteByAuthor(@Param("id") long id, @Param("authorId") long authorId,
+            @Param("deletedAt") Instant deletedAt);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            UPDATE community.posts
+            SET status = 'HIDDEN', pinned_until = NULL, deleted_at = :deletedAt, deleted_by = :moderatorId,
+                reviewed_by = :moderatorId, reviewed_at = :deletedAt, review_reason = :reason
+            WHERE id = :id AND deleted_at IS NULL
+            """, nativeQuery = true)
+    int deleteByModerator(@Param("id") long id, @Param("moderatorId") long moderatorId,
+            @Param("deletedAt") Instant deletedAt, @Param("reason") String reason);
 }

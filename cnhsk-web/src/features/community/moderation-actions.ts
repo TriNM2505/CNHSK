@@ -5,12 +5,14 @@ export function makeReportDecision(
   targetKind: ReportTargetType,
   decision: string,
   note: string,
-  commentAction: string,
+  contentAction: string,
 ): ReportDecision | undefined {
   if (validateText(note, 1000) || (decision !== 'ACTION' && decision !== 'REJECT')) return undefined
-  if (targetKind === 'COMMENT' && decision === 'ACTION') {
-    if (commentAction !== 'HIDE' && commentAction !== 'DELETE') return undefined
-    return { decision, note: note.trim(), commentAction }
+  if (decision === 'ACTION') {
+    if (contentAction !== 'HIDE' && contentAction !== 'DELETE') return undefined
+    return targetKind === 'COMMENT'
+      ? { decision, note: note.trim(), commentAction: contentAction }
+      : { decision, note: note.trim(), postAction: contentAction }
   }
   return { decision, note: note.trim() }
 }

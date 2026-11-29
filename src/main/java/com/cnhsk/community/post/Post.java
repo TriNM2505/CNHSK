@@ -76,6 +76,10 @@ public class Post {
     @Column(name = "comments_close_at", columnDefinition = "TIMESTAMPTZ")
     private Instant commentsCloseAt;
 
+    /** Set when the author or a moderator deleted the post; only the repository updates it. */
+    @Column(name = "deleted_at", insertable = false, updatable = false, columnDefinition = "TIMESTAMPTZ")
+    private Instant deletedAt;
+
     protected Post() {
     }
 
@@ -194,6 +198,10 @@ public class Post {
 
     public void setContestId(Long contestId) {
         this.contestId = contestId;
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
     }
 
     public Instant getCommentsCloseAt() {
