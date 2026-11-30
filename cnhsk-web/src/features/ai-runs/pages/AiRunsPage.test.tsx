@@ -67,6 +67,19 @@ describe('AI run history', () => {
     expect((await screen.findAllByText('2 trùng nghĩa · 1 vượt cấp HSK')).length).toBeGreaterThan(0)
   })
 
+  it('names the nodes whose mistakes raised a batch, most mistakes first, and nothing for older batches', async () => {
+    vi.mocked(listAiRuns).mockResolvedValue({
+      ...page,
+      items: [
+        { ...page.items[0]!, id: 1, sources: { 'NP1-001': 2, 'TV3-011': 4 } },
+        { ...page.items[0]!, id: 2, sources: {} },
+      ],
+    })
+    render(<AiRunsPage />)
+    expect((await screen.findAllByText('Do sai ở: TV3-011 (4), NP1-001 (2)')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/^Do sai ở:/)).toHaveLength(screen.getAllByText('Do sai ở: TV3-011 (4), NP1-001 (2)').length)
+  })
+
   it('shows no pause warning when the duplicate meaning check is ready', async () => {
     render(<AiRunsPage />)
     expect((await screen.findAllByText('KNOWLEDGE-1')).length).toBeGreaterThan(0)

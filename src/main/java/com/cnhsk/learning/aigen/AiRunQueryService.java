@@ -72,7 +72,7 @@ public class AiRunQueryService {
                     var completed = rs.getTimestamp("completed_at");
                     return new Run(rs.getLong("id"), payload.path("kid").asText(""), rs.getString("status"),
                             rs.getTimestamp("created_at").toInstant(), completed == null ? null : completed.toInstant(),
-                            count(result, "questionIds"), count(result, "dropped"), reasons(result),
+                            count(result, "questionIds"), count(result, "dropped"), reasons(result), sources(payload),
                             tokens(result, "inputTokens"),
                             tokens(result, "outputTokens"), safeError(rs.getString("error_message")));
                 });
@@ -129,6 +129,17 @@ public class AiRunQueryService {
         return counts;
     }
 
+    /** Nodes whose mistakes raised the batch, with their wrong counts; empty for batches created before this was kept. */
+    private static Map<String, Integer> sources(JsonNode payload) {
+        Map<String, Integer> sources = new LinkedHashMap<>();
+        payload.path("sources").fields().forEachRemaining(entry -> {
+            if (entry.getKey().matches("[A-Z]{2}[0-9]-[0-9]{3}") && entry.getValue().canConvertToInt() && entry.getValue().intValue() > 0) {
+                sources.put(entry.getKey(), entry.getValue().intValue());
+            }
+        });
+        return sources;
+    }
+
     private static long tokens(JsonNode result, String field) {
         JsonNode value = result.path(field);
         return value.isIntegralNumber() && value.canConvertToLong() && value.longValue() >= 0 ? value.longValue() : 0;
@@ -143,9 +154,9 @@ public class AiRunQueryService {
     @Schema(name = "RunPage", requiredProperties = {"enabled", "embeddingReady", "monthTokens", "items", "page", "size", "totalElements"})
     public record RunPage(boolean enabled, boolean embeddingReady, long monthTokens, List<Run> items, int page, int size, long totalElements) { }
     @Schema(name = "Run", requiredProperties = {"id", "kid", "status", "createdAt", "completedAt", "questionCount",
-            "droppedCount", "droppedReasons", "inputTokens", "outputTokens", "error"})
+            "droppedCount", "droppedReasons", "sources", "inputTokens", "outputTokens", "error"})
     public record Run(long id, String kid, @Schema(allowableValues = {"RUNNING", "COMPLETED", "FAILED"}) String status,
             Instant createdAt, @Schema(nullable = true) Instant completedAt, int questionCount, int droppedCount,
-            Map<String, Integer> droppedReasons, long inputTokens, long outputTokens,
+            Map<String, Integer> droppedReasons, Map<String, Integer> sources, long inputTokens, long outputTokens,
             @Schema(nullable = true, allowableValues = {"INVALID_OUTPUT", "BUDGET_EXCEEDED", "PROVIDER_ERROR", "NO_VALID_QUESTION", "STALE", "EMBEDDING_UNAVAILABLE"}) String error) { }
 }

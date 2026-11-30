@@ -62,14 +62,21 @@ class AiQuestionValidatorIntegrationTest extends AbstractIntegrationTest {
         List<Long> before = fixtures.counts();
         sql.clear();
         var result = validate(rows);
-        assertThat(result.accepted()).singleElement().satisfies(value -> {
+        // An unknown error node only loses its link: the question itself is kept.
+        assertThat(result.accepted()).hasSize(2);
+        assertThat(result.accepted().get(0)).satisfies(value -> {
+            assertThat(value.stem()).isEqualTo("unknown reference");
+            assertThat(value.options().get(1).errorKid()).isNull();
+            assertThat(value.options().get(1).errorNote()).isNull();
+        });
+        assertThat(result.accepted().get(1)).satisfies(value -> {
             assertThat(value.stem()).isEqualTo(privateStem + " 𠀁");
             assertThat(value.correctKey()).isEqualTo("A");
             assertThat(value.options().get(1).errorKid()).isEqualTo(fixtures.kid(errorNode));
         });
-        assertThat(result.dropped()).extracting(AiQuestionValidator.Dropped::index).containsExactly(0, 1, 2, 3);
+        assertThat(result.dropped()).extracting(AiQuestionValidator.Dropped::index).containsExactly(0, 1, 2);
         assertThat(result.dropped()).extracting(AiQuestionValidator.Dropped::reason).containsExactly(
-                "INVALID_CORRECT_ANSWER", "DUPLICATE_STEM", "HANZI_ABOVE_LEVEL", "UNKNOWN_ERROR_KID");
+                "INVALID_CORRECT_ANSWER", "DUPLICATE_STEM", "HANZI_ABOVE_LEVEL");
         sql.assertContentReads(3);
         assertThat(sql.statements).hasSize(3);
         assertThat(fixtures.counts()).isEqualTo(before);

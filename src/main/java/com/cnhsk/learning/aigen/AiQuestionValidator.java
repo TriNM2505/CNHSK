@@ -109,10 +109,9 @@ public class AiQuestionValidator {
         int rows = index;
         int trueFalse = 0;
         for (IndexedQuestion candidate : candidates) {
-            ValidatedQuestion value = candidate.value();
+            // An error node that is not in the tree only loses its link; the question and its answer stay usable.
+            ValidatedQuestion value = withoutUnknownErrorKids(candidate.value(), existingKids);
             String reason = null;
-            if (value.options().stream().anyMatch(option -> option.errorKid() != null
-                    && !existingKids.contains(option.errorKid()))) reason = "UNKNOWN_ERROR_KID";
             String stem = fingerprint(value.stem());
             if (reason == null && stems.contains(stem)) reason = "DUPLICATE_STEM";
             LooseStem looseStem = new LooseStem(loose(value.stem()), loose(correctText(value)));
@@ -137,6 +136,19 @@ public class AiQuestionValidator {
         }
         dropped.sort(Comparator.comparingInt(Dropped::index));
         return new ValidationResult(accepted, dropped);
+    }
+
+    /** Drops an option's error node and note when the node code does not exist; other options are kept as they are. */
+    private static ValidatedQuestion withoutUnknownErrorKids(ValidatedQuestion value, Set<String> existingKids) {
+        if (value.options().stream().noneMatch(option -> option.errorKid() != null && !existingKids.contains(option.errorKid()))) {
+            return value;
+        }
+        List<QuestionOption> options = value.options().stream()
+                .map(option -> option.errorKid() != null && !existingKids.contains(option.errorKid())
+                        ? new QuestionOption(option.key(), option.text(), option.isCorrect(), null, null, option.imageUrl())
+                        : option)
+                .toList();
+        return new ValidatedQuestion(value.stem(), options, value.correctKey(), value.explanation(), value.difficulty(), value.type());
     }
 
     private ValidatedQuestion question(JsonNode question) {

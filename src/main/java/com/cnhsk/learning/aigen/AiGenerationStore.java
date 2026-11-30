@@ -65,7 +65,9 @@ public class AiGenerationStore {
                 if (node.isEmpty() || !eligible(candidate, settings, -1)) return Optional.empty();
                 Map<String, Object> payload = Map.of("kid", candidate.kid(),
                         "knowledgePointId", candidate.knowledgePointId(), "model", settings.model(),
-                        "wrongCount", candidate.wrongCount(), "bankCount", candidate.bankCount());
+                        "wrongCount", candidate.wrongCount(), "bankCount", candidate.bankCount(),
+                        // Nodes whose mistakes raised this one, so learners who made them can be given the new questions.
+                        "sources", candidate.sources());
                 long id = ((Number) entities.createNativeQuery("""
                         INSERT INTO learning.service_requests(user_id,kind,status,payload,created_at)
                         VALUES (:userId,'AI_GENERATE','RUNNING',CAST(:payload AS jsonb),:now) RETURNING id

@@ -137,22 +137,34 @@ public class MistakePracticeService {
 
     /**
      * Servable approved questions per node: questions the learner never answered first, then the most
-     * recently reviewed (new AI questions surface early), then by id.
+     * recently reviewed (new AI questions surface early), then by id. A node also gets the AI questions of
+     * batches its mistakes raised, even when the batch was generated for a prerequisite (the batch lists the
+     * node among its {@code sources}).
      */
     private Map<String, Deque<Question>> candidates(long userId, Collection<String> kids) {
         // The cap applies per node so a large bank on one node cannot crowd the other nodes out of the pool.
         List<?> rows = entities.createNativeQuery("""
                 SELECT id, code FROM (
-                    SELECT q.id, kp.code, seen.value AS seen, q.reviewed_at,
-                           row_number() OVER (PARTITION BY kp.code ORDER BY seen.value, q.reviewed_at DESC NULLS LAST, q.id) AS rank
-                    FROM learning.questions q
-                    JOIN learning.question_knowledge_points label ON label.question_id = q.id AND label.role = 'PRIMARY'
-                    JOIN learning.knowledge_points kp ON kp.id = label.knowledge_point_id
+                    SELECT pool.id, pool.code, seen.value AS seen, pool.reviewed_at,
+                           row_number() OVER (PARTITION BY pool.code ORDER BY seen.value, pool.reviewed_at DESC NULLS LAST, pool.id) AS rank
+                    FROM (
+                        SELECT q.id, kp.code, q.reviewed_at
+                        FROM learning.questions q
+                        JOIN learning.question_knowledge_points label ON label.question_id = q.id AND label.role = 'PRIMARY'
+                        JOIN learning.knowledge_points kp ON kp.id = label.knowledge_point_id
+                        WHERE kp.code IN (:kids) AND q.status = 'APPROVED' AND q.qtype IN ('MULTIPLE_CHOICE', 'TRUE_FALSE')
+                          AND (q.code IS NULL OR q.code NOT LIKE 'MCK%')
+                        UNION
+                        SELECT q.id, source.kid, q.reviewed_at
+                        FROM learning.questions q
+                        JOIN learning.service_requests batch ON batch.id = q.created_by_request_id AND batch.kind = 'AI_GENERATE'
+                        CROSS JOIN LATERAL jsonb_object_keys(CASE WHEN jsonb_typeof(batch.payload -> 'sources') = 'object'
+                                THEN batch.payload -> 'sources' ELSE '{}'::jsonb END) AS source(kid)
+                        WHERE source.kid IN (:kids) AND q.status = 'APPROVED' AND q.qtype IN ('MULTIPLE_CHOICE', 'TRUE_FALSE')
+                    ) pool
                     CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM learning.attempt_items item
                             JOIN learning.attempts a ON a.id = item.attempt_id
-                            WHERE a.user_id = :user AND item.question_id = q.id) AS value) seen
-                    WHERE kp.code IN (:kids) AND q.status = 'APPROVED' AND q.qtype IN ('MULTIPLE_CHOICE', 'TRUE_FALSE')
-                      AND (q.code IS NULL OR q.code NOT LIKE 'MCK%')
+                            WHERE a.user_id = :user AND item.question_id = pool.id) AS value) seen
                 ) ranked
                 WHERE rank <= 20
                 ORDER BY seen, reviewed_at DESC NULLS LAST, id

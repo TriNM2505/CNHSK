@@ -50,6 +50,12 @@ const reasonText = (reasons: Record<string, number> | undefined) =>
   Object.entries(reasons ?? {})
     .map(([code, count]) => `${number(count)} ${dropReasons[code] ?? 'không hợp lệ'}`)
     .join(' · ')
+/** The nodes whose mistakes raised the batch, most mistakes first; empty when the batch predates this record. */
+const sourceText = (row: AiRun) =>
+  Object.entries(row.sources ?? {})
+    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+    .map(([kid, count]) => `${kid} (${number(count)})`)
+    .join(', ')
 const columns: DataTableColumn<AiRun>[] = [
   {
     id: 'id',
@@ -58,6 +64,7 @@ const columns: DataTableColumn<AiRun>[] = [
       <div className="break-words">
         <p className="font-semibold">#{row.id}</p>
         <p className="text-caption text-ink-secondary">{row.kid || 'Không có mã kiến thức'}</p>
+        {sourceText(row) ? <p className="text-caption text-ink-secondary">Do sai ở: {sourceText(row)}</p> : null}
       </div>
     ),
   },

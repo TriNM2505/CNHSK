@@ -44,6 +44,18 @@ class AiPromptBuilderTest {
     }
 
     @Test
+    void asksForErrorNodesOnlyFromTheNodePatternsAndNotAtAllWhenThereAreNone() {
+        var none = builder.build(17, 3);
+        assertThat(none.messages().get(0).text()).contains("không ghi errorKid");
+        assertThat(none.systemBlocks().get(0).text()).contains("error_patterns", "không tự đặt mã khác").doesNotContain("error_codes");
+        when(repository.promptQuestions(17)).thenReturn(List.of(new PromptQuestion(5, "Stem", "[{\"key\":\"A\",\"text\":\"a\",\"is_correct\":true},"
+                + "{\"key\":\"B\",\"text\":\"b\",\"is_correct\":false,\"error_kid\":\"NP1-002\"},"
+                + "{\"key\":\"C\",\"text\":\"c\",\"is_correct\":false},{\"key\":\"D\",\"text\":\"d\",\"is_correct\":false}]", "Why", true)));
+        var some = builder.build(17, 3);
+        assertThat(some.messages().get(0).text()).contains("errorKid lấy từ error_patterns").doesNotContain("không ghi errorKid");
+    }
+
+    @Test
     void rendersTwoCachedBlocksAndOneUserRequestWithStableInstructions() throws Exception {
         var first = builder.build(17, 7);
         content(18, "NP1-002", "Other title", "Other can do");

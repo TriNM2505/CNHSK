@@ -16,6 +16,8 @@ export type AiRun = {
   droppedCount: number
   /** Dropped drafts per validator reason; older servers may omit it. */
   droppedReasons?: Record<string, number>
+  /** Nodes whose wrong answers raised the batch, with their counts; empty for older batches. */
+  sources?: Record<string, number>
   inputTokens: number
   outputTokens: number
   error: RunError | null

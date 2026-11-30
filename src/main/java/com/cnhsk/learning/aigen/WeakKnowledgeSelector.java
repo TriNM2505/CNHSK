@@ -107,7 +107,9 @@ public class WeakKnowledgeSelector {
         if (wrongCounts.isEmpty()) return List.of();
         // Wrong answers flow back along prerequisite links, so a shared prerequisite of several weak
         // nodes can qualify by its root score; without links the score is the raw count.
-        Map<String, Long> rootScores = RootCauseRanker.scores(wrongCounts, repository.prerequisiteLinks());
+        var links = repository.prerequisiteLinks();
+        Map<String, Long> rootScores = RootCauseRanker.scores(wrongCounts, links);
+        Map<String, Map<String, Long>> sources = RootCauseRanker.sources(wrongCounts, links);
         Set<String> kids = rootScores.keySet().stream()
                 .filter(kid -> wrongCounts.getOrDefault(kid, 0L) >= settings.minWrong()
                         || rootScores.get(kid) >= settings.minWrong())
@@ -123,7 +125,7 @@ public class WeakKnowledgeSelector {
             }
             if (node.bankCount() < settings.minBank() && !node.hasPending() && !running.contains(node.kid())) {
                 candidates.add(new Candidate(node.knowledgePointId(), node.kid(),
-                        wrongCounts.getOrDefault(node.kid(), 0L), node.bankCount(), 0));
+                        wrongCounts.getOrDefault(node.kid(), 0L), node.bankCount(), 0, sources.get(node.kid())));
             }
         }
         Comparator<Candidate> rank = Comparator.<Candidate>comparingLong(candidate -> rootScores.get(candidate.kid()))
@@ -137,7 +139,7 @@ public class WeakKnowledgeSelector {
                     .map(Candidate::kid).collect(Collectors.toCollection(LinkedHashSet::new));
             Map<String, Integer> weakUsers = weakUsers(tiedKids, contributions);
             candidates.replaceAll(candidate -> new Candidate(candidate.knowledgePointId(), candidate.kid(),
-                    candidate.wrongCount(), candidate.bankCount(), weakUsers.getOrDefault(candidate.kid(), 0)));
+                    candidate.wrongCount(), candidate.bankCount(), weakUsers.getOrDefault(candidate.kid(), 0), candidate.sources()));
             candidates.sort(order);
         }
         return List.copyOf(candidates.subList(0, Math.min(settings.max(), candidates.size())));
@@ -250,5 +252,21 @@ public class WeakKnowledgeSelector {
 
     private record Settings(int windowDays, int minWrong, int minBank, int max) { }
     private record Contribution(long userId, String primaryKid, String errorKid, long count) { }
-    public record Candidate(long knowledgePointId, String kid, long wrongCount, long bankCount, int weakUsers) { }
+    /**
+     * {@code sources} are the nodes whose wrong answers raised this node, with their counts (the node itself
+     * included when learners failed it directly). They only explain the choice, so two candidates for the same
+     * node and ranking inputs are equal whatever their sources.
+     */
+    public record Candidate(long knowledgePointId, String kid, long wrongCount, long bankCount, int weakUsers,
+            Map<String, Long> sources) {
+        public Candidate { sources = sources == null ? Map.of() : Map.copyOf(sources); }
+        public Candidate(long knowledgePointId, String kid, long wrongCount, long bankCount, int weakUsers) {
+            this(knowledgePointId, kid, wrongCount, bankCount, weakUsers, Map.of());
+        }
+        @Override public boolean equals(Object other) {
+            return other instanceof Candidate c && knowledgePointId == c.knowledgePointId && kid.equals(c.kid)
+                    && wrongCount == c.wrongCount && bankCount == c.bankCount && weakUsers == c.weakUsers;
+        }
+        @Override public int hashCode() { return java.util.Objects.hash(knowledgePointId, kid, wrongCount, bankCount, weakUsers); }
+    }
 }

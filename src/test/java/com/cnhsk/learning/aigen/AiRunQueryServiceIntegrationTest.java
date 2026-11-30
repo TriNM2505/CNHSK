@@ -143,7 +143,7 @@ class AiRunQueryServiceIntegrationTest extends AbstractIntegrationTest {
         assertThat(run.error()).isNull();
         var json = mapper.valueToTree(run);
         assertThat(json.properties()).extracting(Map.Entry::getKey).containsExactlyInAnyOrder("id", "kid", "status",
-                "createdAt", "completedAt", "questionCount", "droppedCount", "droppedReasons", "inputTokens", "outputTokens", "error");
+                "createdAt", "completedAt", "questionCount", "droppedCount", "droppedReasons", "sources", "inputTokens", "outputTokens", "error");
         assertThat(run.droppedReasons()).as("free-text reasons are never echoed").isEmpty();
         assertThat(json.toString()).doesNotContain(privateValue, "payload", "response", "userId", "prompt", "questionIds");
         assertThat(output.getAll()).contains("unsupported error code").doesNotContain(privateValue);
@@ -177,6 +177,17 @@ class AiRunQueryServiceIntegrationTest extends AbstractIntegrationTest {
             assertThat(run.droppedReasons()).containsExactly(java.util.Map.entry("SEMANTIC_DUPLICATE_STEM", 2),
                     java.util.Map.entry("HANZI_ABOVE_LEVEL", 1));
         });
+    }
+
+    @Test
+    void sourcesListTheNodesWhoseMistakesRaisedTheBatchAndAreEmptyForOlderBatches() {
+        long id = request(admin, "AI_GENERATE", "COMPLETED", NOW, "{\"questionIds\":[1]}", null);
+        jdbc.update("UPDATE learning.service_requests SET payload=CAST(? AS jsonb) WHERE id=?",
+                "{\"kid\":\"NP1-001\",\"sources\":{\"NP1-004\":4,\"NP1-001\":2,\"free text\":9,\"NP1-009\":0}}", id);
+        request(admin, "AI_GENERATE", "COMPLETED", NOW.minusSeconds(60), "{\"questionIds\":[2]}", null);
+        var runs = service.list(null, 0, 20).items();
+        assertThat(runs.get(0).sources()).containsOnly(java.util.Map.entry("NP1-004", 4), java.util.Map.entry("NP1-001", 2));
+        assertThat(runs.get(1).sources()).isEmpty();
     }
 
     @Test

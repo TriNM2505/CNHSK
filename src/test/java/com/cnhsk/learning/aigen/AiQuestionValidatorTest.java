@@ -160,8 +160,16 @@ class AiQuestionValidatorTest {
                 mapper.getTypeFactory().constructCollectionType(List.class, QuestionOption.class));
         assertThat(restored).isEqualTo(value.options());
 
-        ObjectNode unknown = question("unknown"); ((ObjectNode) unknown.withArray("options").get(1)).put("errorKid", "NP1-999");
-        assertDropped(unknown, "UNKNOWN_ERROR_KID");
+        // An error node missing from the tree is removed with its note; the question is still accepted.
+        ObjectNode unknown = question("unknown");
+        ((ObjectNode) unknown.withArray("options").get(1)).put("errorKid", "NP1-999").put("errorNote", "made up");
+        var kept = validate(mapper.createArrayNode().add(unknown));
+        assertThat(kept.dropped()).isEmpty();
+        assertThat(kept.accepted()).singleElement().satisfies(question -> {
+            assertThat(question.options().get(1).errorKid()).isNull();
+            assertThat(question.options().get(1).errorNote()).isNull();
+            assertThat(question.options().get(1).text()).isEqualTo(unknown.withArray("options").get(1).path("text").asText());
+        });
         ObjectNode correct = question("correct metadata"); ((ObjectNode) correct.withArray("options").get(0)).put("errorKid", "NP1-002");
         assertDropped(correct, "INVALID_ERROR_METADATA");
         ObjectNode noKid = question("note alone"); ((ObjectNode) noKid.withArray("options").get(1)).put("errorNote", "note");
@@ -247,12 +255,15 @@ class AiQuestionValidatorTest {
     }
 
     @Test
-    void referenceFailureDoesNotReserveAStemBeforeAValidSibling() {
+    void questionKeptAfterLosingAnUnknownErrorNodeStillReservesItsStem() {
         ObjectNode unknownReference = question("shared stem");
         ((ObjectNode) unknownReference.withArray("options").get(1)).put("errorKid", "NP1-999");
         var result = validate(mapper.createArrayNode().add(unknownReference).add(question("shared stem")));
-        assertThat(result.accepted()).extracting(AiQuestionValidator.ValidatedQuestion::stem).containsExactly("shared stem");
-        assertThat(result.dropped()).containsExactly(new AiQuestionValidator.Dropped(0, "UNKNOWN_ERROR_KID"));
+        assertThat(result.accepted()).singleElement().satisfies(question -> {
+            assertThat(question.stem()).isEqualTo("shared stem");
+            assertThat(question.options().get(1).errorKid()).isNull();
+        });
+        assertThat(result.dropped()).containsExactly(new AiQuestionValidator.Dropped(1, "DUPLICATE_STEM"));
     }
 
     @Test

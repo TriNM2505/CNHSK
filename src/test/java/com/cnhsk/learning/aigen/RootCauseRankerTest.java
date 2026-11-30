@@ -54,6 +54,17 @@ class RootCauseRankerTest {
     }
 
     @Test
+    void sourcesListEveryWeakNodeWhoseScoreReachesANodeIncludingItself() {
+        Map<String, Map<String, Long>> sources = RootCauseRanker.sources(Map.of(BA, 30L, BEI, 25L, RESULT, 5L),
+                List.of(prereq(BA, RESULT), prereq(BEI, RESULT), prereq(RESULT, "NP1-901"), prereq("TV2-901", "TV1-901")));
+
+        assertThat(sources.get(RESULT)).isEqualTo(Map.of(BA, 30L, BEI, 25L, RESULT, 5L));
+        assertThat(sources.get("NP1-901")).isEqualTo(Map.of(BA, 30L, BEI, 25L, RESULT, 5L));
+        assertThat(sources.get(BA)).isEqualTo(Map.of(BA, 30L));
+        assertThat(sources).doesNotContainKeys("TV2-901", "TV1-901");
+    }
+
+    @Test
     void emptyHistoryHasNoScores() {
         assertThat(RootCauseRanker.scores(Map.of(), List.of(prereq(BA, RESULT)))).isEmpty();
     }

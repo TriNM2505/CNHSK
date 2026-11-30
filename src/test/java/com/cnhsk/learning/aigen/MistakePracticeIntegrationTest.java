@@ -31,6 +31,7 @@ class MistakePracticeIntegrationTest extends AbstractIntegrationTest {
     @MockitoBean Clock clock;
     WeakKnowledgeSelectorIntegrationTest.Fixtures fixtures;
     final List<Long> sessions = new ArrayList<>();
+    final List<Long> batches = new ArrayList<>();
 
     @BeforeEach
     void prepare() {
@@ -49,6 +50,11 @@ class MistakePracticeIntegrationTest extends AbstractIntegrationTest {
         if (fixtures != null) {
             for (long user : fixtures.users) {
                 jdbc.update("DELETE FROM auth.user_roles WHERE user_id=?", user);
+            }
+            // Batches point at fixture users and questions point at batches, so detach them before the fixtures go.
+            for (long batch : batches) {
+                jdbc.update("UPDATE learning.questions SET created_by_request_id=NULL WHERE created_by_request_id=?", batch);
+                jdbc.update("DELETE FROM learning.service_requests WHERE id=?", batch);
             }
             fixtures.close();
         }
@@ -138,6 +144,29 @@ class MistakePracticeIntegrationTest extends AbstractIntegrationTest {
         assertThat(served).containsExactlyInAnyOrder(wrong, drafted);
         int draftedNo = served.indexOf(drafted) + 1;
         assertThat(session.meta()).containsEntry("newItems", List.of(draftedNo));
+    }
+
+    @Test
+    void aiQuestionsGeneratedForAPrerequisiteReachTheLearnerWhoseMistakesRaisedThem() throws Exception {
+        long learner = learner();
+        long weak = fixtures.node(), root = fixtures.node(), unrelated = fixtures.node();
+        long wrong = fixtures.question(weak, "IMPORT", "APPROVED", null);
+        long batch = jdbc.queryForObject("INSERT INTO learning.service_requests(user_id,kind,status,payload,created_at)"
+                + " VALUES (?,'AI_GENERATE','COMPLETED',CAST(? AS jsonb),now()) RETURNING id", Long.class, fixtures.user(),
+                "{\"kid\":\"" + fixtures.kid(root) + "\",\"sources\":{\"" + fixtures.kid(weak) + "\":3}}");
+        batches.add(batch);
+        long forRoot = fixtures.question(root, "AI", "PENDING_REVIEW", null);
+        long otherBatchQuestion = fixtures.question(unrelated, "AI", "PENDING_REVIEW", null);
+        jdbc.update("UPDATE learning.questions SET status='APPROVED', reviewed_by=?, reviewed_at=now(), created_by_request_id=? WHERE id=?",
+                fixtures.user(), batch, forRoot);
+        jdbc.update("UPDATE learning.questions SET status='APPROVED', reviewed_by=?, reviewed_at=now() WHERE id=?",
+                fixtures.user(), otherBatchQuestion);
+        fixtures.items(learner, wrong, "B", false, NOW.minus(Duration.ofDays(1)), 2);
+
+        var session = mistakes.start(learner, null).session();
+        sessions.add(session.sessionId());
+
+        assertThat(served(session.sessionId())).containsExactlyInAnyOrder(wrong, forRoot);
     }
 
     @Test

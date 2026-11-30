@@ -45,11 +45,12 @@ public class AiPromptBuilder {
             Có thể xen câu đúng/sai: thêm "type":"TRUE_FALSE", stem là một nhận định, đúng hai phương án
             {"key":"A","text":"Đúng"} và {"key":"B","text":"Sai"} với đúng một isCorrect=true;
             câu đúng/sai không quá một phần ba số câu trong lô. Thiếu "type" nghĩa là trắc nghiệm bốn phương án.
-            Chỉ phương án sai mới có errorKid/errorNote; bỏ trường đó khi không phù hợp.
+            Chỉ phương án sai mới có errorKid/errorNote. errorKid chỉ được lấy đúng một error_kid trong error_patterns;
+            không tự đặt mã khác, không dùng mã lỗi dạng E-..; error_patterns rỗng hoặc không khớp thì bỏ hẳn errorKid/errorNote.
             Không lặp lại hoặc viết lại gần giống câu nào trong samples.
             Các câu trong cùng lô phải khác ngữ cảnh và kiểm tra khía cạnh khác nhau của nút.
             Nếu dữ liệu có pattern và examples_ok, câu đúng phải dùng đúng mẫu đó (không chép nguyên ví dụ);
-            phương án nhiễu nên phản ánh các lỗi trong error_codes của nút.
+            phương án nhiễu nên phản ánh các lỗi trong error_patterns của nút.
             """;
 
     private final WeakKnowledgeQueryRepository repository;
@@ -116,7 +117,9 @@ public class AiPromptBuilder {
         return new Prompt(node.knowledgePointId(), node.kid(), node.hskLevel(),
                 List.of(new SystemBlock(INSTRUCTIONS, true), new SystemBlock(data.toString(), true)),
                 List.of(new ChatMessage(Role.USER, "Soạn " + batchSize + " câu (trắc nghiệm 4 phương án hoặc đúng/sai theo quy tắc) cho nút "
-                        + node.kid() + ", mỗi phương án nhiễu kèm error_kid nếu phù hợp. Dạng câu nên dùng: "
+                        + node.kid() + (errors.isEmpty()
+                                ? ", không ghi errorKid vì nút chưa có error_patterns. Dạng câu nên dùng: "
+                                : ", phương án nhiễu kèm errorKid lấy từ error_patterns khi phù hợp. Dạng câu nên dùng: ")
                         + styleFor(node.kid()) + " Chữ/từ được hỏi lấy trong: " + String.join("、", tested) + ".")));
     }
 
