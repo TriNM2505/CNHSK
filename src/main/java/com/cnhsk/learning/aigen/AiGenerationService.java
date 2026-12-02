@@ -125,7 +125,9 @@ public class AiGenerationService {
                 try {
                     var prompt = prompts.build(candidate.knowledgePointId(), allocation.questions());
                     lease.assertOwned();
-                    var completion = budget.execute(() -> client.complete(settings.model(), prompt.systemBlocks(), prompt.messages(), 4000, settings.timeout()));
+                    var raw = budget.execute(() -> client.complete(settings.model(), prompt.systemBlocks(), prompt.messages(), 4000, settings.timeout()));
+                    var completion = new com.cnhsk.learning.ai.ClaudeClient.Completion(AiOutputText.jsonObject(raw.text()),
+                            raw.inputTokens(), raw.outputTokens());
                     counts.inputTokens += completion.inputTokens(); counts.outputTokens += completion.outputTokens();
                     var meanings = semantic.index(candidate.knowledgePointId(), completion.text(), settings.semanticThreshold());
                     lease.assertOwned();
